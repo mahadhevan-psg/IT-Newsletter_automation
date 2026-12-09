@@ -118,10 +118,13 @@
         ${RV.scope === 'review' && i.can_decide ? `<input type="checkbox" class="rv-pick" data-id="${i.item_id}" ${RV.checked.has(i.item_id) ? 'checked' : ''} aria-label="Select">` : ''}
         <div class="rv-card-body"><div class="rv-card-top">${chip(i.label)}${i.blockers.length ? chip('Needs fixing', 'bad') : i.warnings.length ? chip(i.warnings.length + ' to check', 'warn') : ''}${RV.scope !== 'review' ? statusChip(i.status) : ''}</div>
           <div class="rv-card-title">${esc(i.title)}</div>
-          <div class="rv-card-sub">${[i.category, i.event_date ? fmtDate(i.event_date) : '', i.submitter ? 'by ' + esc(i.submitter) : '', i.assigned_to && RV.scope === 'returned' ? 'sent to ' + esc(i.assigned_to) : ''].filter(Boolean).join(' · ')}</div></div></div>`).join('');
+          <div class="rv-card-sub">${[i.category, i.event_date ? fmtDate(i.event_date) : '', i.submitter ? 'by ' + esc(i.submitter) : '', i.assigned_to && RV.scope === 'returned' ? 'sent to ' + esc(i.assigned_to) : ''].filter(Boolean).join(' · ')}</div>
+          ${RV.scope === 'mine' && (i.can_edit_own || i.can_delete_own) ? `<div class="rv-card-acts">${i.can_edit_own ? `<button type="button" class="btn sm" data-act="edit" data-id="${i.item_id}">✎ Edit</button>` : ''}${i.can_delete_own ? `<button type="button" class="btn sm danger" data-act="delete" data-id="${i.item_id}">🗑 Delete</button>` : ''}</div>` : ''}</div></div>`).join('');
     el.onclick = go(async e => {
       const pick = e.target.closest('.rv-pick');
       if (pick) { const id = +pick.dataset.id; pick.checked ? RV.checked.add(id) : RV.checked.delete(id); drawFilters(); return; }
+      const act = e.target.closest('[data-act]');
+      if (act) { const id = +act.dataset.id; if (act.dataset.act === 'delete') return removeItem(id); await openItem(id); RV.edit = true; drawDetail(); const first = document.querySelector('#rv-rows input, #rv-rows select, #rv-rows textarea'); if (first) first.focus(); return; }
       const c = e.target.closest('.rv-card'); if (c) await openItem(+c.dataset.id);
     });
   }
@@ -181,7 +184,7 @@
   const wide = f => ['para', 'roster_roll', 'roster_any'].includes(f.type);
   function readHtml(ri, fi, f, val, edited) {
     return `<div class="rv-f ${wide(f) ? 'wide' : ''} ${edited ? 'edited' : ''}"><div class="rv-l">${esc(f.q)}${f.req ? ' <i>*</i>' : ''}${edited ? ' <span class="rv-edited">edited</span>' : ''}</div>
-      <div class="rv-v">${linkify(val) || '<span class="muted">—</span>'}${RV.detail.permissions.decide ? `<button class="rv-pen" data-r="${ri}" data-f="${fi}" title="Edit this" aria-label="Edit ${esc(f.q)}">✎</button>` : ''}</div>
+      <div class="rv-v">${linkify(val) || '<span class="muted">—</span>'}${RV.detail.permissions.decide || RV.detail.permissions.edit_own ? `<button class="rv-pen" data-r="${ri}" data-f="${fi}" title="Edit this" aria-label="Edit ${esc(f.q)}">✎</button>` : ''}</div>
       ${edited && f.original && f.original !== val ? `<div class="rv-was">was: ${esc(f.original)}</div>` : ''}</div>`;
   }
   function inputHtml(ri, fi, f, val, edited) {
@@ -206,20 +209,27 @@
 
   function footHtml() {
     const p = RV.detail.permissions, it = RV.detail.item, n = dirtyCount();
-    if (p.resubmit) return `<div class="rv-foot-note"><input id="rv-note" class="input" placeholder="What did you change? (optional if you changed something)"></div>
+    const del = p.delete_own ? '<button class="btn danger" id="act-delete">🗑 Delete</button>' : '';          // the person who entered it may take it back until it is approved
+    if (p.resubmit) return `${del}<div class="rv-foot-note"><input id="rv-note" class="input" placeholder="What did you change? (optional if you changed something)"></div>
       <button class="btn primary large" id="act-resubmit">Resubmit for approval${n ? ` (${n} change${n === 1 ? '' : 's'})` : ''}</button>`;
+    if (p.edit_own && !p.decide) {
+      if (RV.edit) return `<span class="rv-foot-msg">${n ? `<b>${n}</b> change${n === 1 ? '' : 's'} made` : 'Change what needs changing'}</span><span class="spacer"></span>
+        <button class="btn" id="act-cancel-edit">Cancel</button><button class="btn primary large" id="act-save-own" ${n ? '' : 'disabled'}>Save changes</button>`;
+      return `<span class="rv-foot-msg">Waiting for approval. You can still change it or take it back.</span><span class="spacer"></span><button class="btn" id="act-edit-own">✎ Edit</button>${del}`;
+    }
     if (p.decide) {
       if (RV.edit) return `<span class="rv-foot-msg">${n ? `<b>${n}</b> change${n === 1 ? '' : 's'} made` : 'Change anything that needs fixing'}</span><span class="spacer"></span>
         <button class="btn" id="act-cancel-edit">Cancel</button><button class="btn primary large" id="act-save-approve" ${RV.detail.blockers.length && !n ? 'disabled title="Fix the problem first"' : ''}>${n ? 'Save changes & approve' : 'Approve'}</button>`;
       const returns = it.kind === 'FORM';
       return `<button class="btn primary" id="act-approve" ${RV.detail.blockers.length ? 'disabled title="Fix the problem first (Edit & approve)"' : ''}>✓ Approve</button>
         <button class="btn" id="act-edit">✎ Edit &amp; approve</button><span class="spacer"></span>
-        <button class="btn warnbtn" id="act-reject-reason">${returns ? '↩ Reject with reason' : '↩ Reject with reason'}</button><button class="btn danger" id="act-reject">✕ Reject without reason</button>`;
+        <button class="btn warnbtn" id="act-reject-reason">${returns ? '↩ Reject with reason' : '↩ Reject with reason'}</button><button class="btn danger" id="act-reject">✕ Reject without reason</button>${del}`;
     }
     if (p.revoke) return `<span class="rv-foot-msg">Approved. It is part of the application now.</span><span class="spacer"></span><button class="btn danger" id="act-revoke">Withdraw approval</button>`;
+    if (p.own && it.status === 'APPROVED') return '<span class="rv-foot-msg">Approved, so it is part of the department\'s records. Ask the Admin or HoD if it has to be changed or removed.</span>';
     if (p.reopen) return `<span class="rv-foot-msg">Rejected.</span><span class="spacer"></span><button class="btn" id="act-reopen">Bring back for review</button>`;
     const who = it.kind === 'PLACEMENT' ? "the student's class tutor" : 'the Admin or HoD';
-    return `<span class="rv-foot-msg">${it.status === 'PENDING' ? `View only. ${who[0].toUpperCase() + who.slice(1)} approves this.` : it.status === 'RETURNED' ? 'Waiting for the faculty member to correct it.' : STATUS[it.status][0] + '.'}</span>`;
+    return `<span class="rv-foot-msg">${it.status === 'PENDING' ? `View only. ${who[0].toUpperCase() + who.slice(1)} approves this.` : it.status === 'RETURNED' ? 'Waiting for the faculty member to correct it.' : STATUS[it.status][0] + '.'}</span>${del ? '<span class="spacer"></span>' + del : ''}`;
   }
 
   function currentAnswers() {                                              // the answers as they stand now, in the shape the server's checker expects
@@ -233,7 +243,7 @@
     const rows = $('#rv-rows');
     rows.onclick = e => {
       const pen = e.target.closest('.rv-pen'); if (pen) { RV.edit = true; drawDetail(); const el = document.getElementById(`rvf-${pen.dataset.r}-${pen.dataset.f}`); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } return; }
-      if (e.target.closest('[data-empties]')) { RV.edit = RV.edit; RV.showEmpty = true; RV.edit = d.permissions.decide ? true : RV.edit; drawDetail(); }
+      if (e.target.closest('[data-empties]')) { RV.edit = RV.edit; RV.showEmpty = true; RV.edit = d.permissions.decide || d.permissions.edit_own ? true : RV.edit; drawDetail(); }
     };
     const onChange = e => {
       const t = e.target; if (!t.dataset || t.dataset.r === undefined) return;
@@ -269,6 +279,9 @@
     on('#act-approve', async () => { await api(`/api/review/items/${id}/approve`, { method: 'POST', body: {} }); await done('Approved'); });
     on('#act-edit', async () => { RV.edit = true; drawDetail(); const first = document.querySelector('#rv-rows input, #rv-rows select, #rv-rows textarea'); if (first) first.focus(); });
     on('#act-cancel-edit', async () => { RV.edit = false; RV.edits = {}; await openItem(id); });
+    on('#act-edit-own', async () => { RV.edit = true; drawDetail(); const first = document.querySelector('#rv-rows input, #rv-rows select, #rv-rows textarea'); if (first) first.focus(); });
+    on('#act-save-own', async () => { const n = dirtyCount(); await api(`/api/review/items/${id}/edit`, { method: 'POST', body: { answers: editsList() } }); await done(`Saved ${n} change${n === 1 ? '' : 's'}`, true); });
+    on('#act-delete', async () => removeItem(id));
     on('#act-save-approve', async () => { const n = dirtyCount(); await api(`/api/review/items/${id}/approve`, { method: 'POST', body: { answers: editsList() } }); await done(n ? `Saved ${n} change${n === 1 ? '' : 's'} and approved` : 'Approved'); });
     on('#act-reject', async () => { if (!confirm('Reject this without giving a reason?\n\nIt will not be used anywhere and nobody is asked to fix it. You can bring it back later.')) return; await api(`/api/review/items/${id}/reject`, { method: 'POST', body: {} }); await done('Rejected'); });
     on('#act-reject-reason', async () => rejectDialog());
@@ -291,6 +304,15 @@
         await done(returns ? `Sent back to ${r.assigned_to}` : 'Rejected with your reason');
       }, returns ? 'Send back' : 'Reject');
     o.querySelectorAll('.rv-chipbtn').forEach(b => b.onclick = () => { const t = $('#rj-reason', o); t.value = (t.value ? t.value.replace(/\s*$/, '. ') : '') + b.textContent; t.focus(); });
+  }
+  // taking back something you entered (not yet approved): ask, delete, then show what is left
+  async function removeItem(id) {
+    const card = RV.items.find(i => i.item_id === id);
+    if (!confirm(`Delete "${card ? card.title : 'this entry'}"?\n\nIt is removed for good. It was never part of the department's records, so nothing else changes.`)) return;
+    await api(`/api/review/items/${id}`, { method: 'DELETE' });
+    toast('✓ Deleted');
+    if (RV.sel === id) { RV.sel = null; RV.detail = null; RV.edit = false; RV.edits = {}; }
+    await refreshReviewBadge(); await reloadScopes(); await loadList(!RV.sel);
   }
   async function done(msg, stay) {                                          // after a decision: say so, then move on to the next one
     const was = RV.sel, idx = RV.items.findIndex(i => i.item_id === was);

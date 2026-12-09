@@ -15,6 +15,7 @@
 .rv-card:hover { background: var(--bg); } .rv-card.on { background: var(--accent-soft); border-left-color: var(--accent); }
 .rv-card.flag:not(.on) { border-left-color: #f59e0b; } .rv-card.block:not(.on) { border-left-color: var(--bad); }
 .rv-pick { margin-top: 3px; flex: none; } .rv-card-body { min-width: 0; flex: 1; }
+.rv-card-acts { display: flex; gap: 6px; margin-top: 6px; }
 .rv-card-top { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 3px; }
 .rv-card-title { font-weight: 600; overflow-wrap: anywhere; } .rv-card-sub { font-size: 12px; color: var(--muted); }
 .rv-empty { text-align: center; padding: 40px 20px; color: var(--muted); } .rv-empty b { display: block; color: var(--text); font-size: 15px; margin-top: 6px; }

@@ -76,8 +76,8 @@
     const fs = E.form.fields, main = fs.filter(isMain), more = fs.filter(f => !isMain(f));
     $('#en-composer').innerHTML = `<div class="en-comp"><div class="card en-card">
         <div class="card-head"><h3>${esc(E.category)}</h3><button class="btn sm" id="en-close">Close</button></div>
-        ${canLookup() ? `<div class="en-lk"><b>Fill from DOI</b><span class="muted"> Paste the DOI (or type the title) and we fill what we can. You check and correct everything before submitting.</span>
-          <div class="en-lk-row"><input class="input" id="en-lk-q" placeholder="e.g. 10.1016/j.eswa.2020.113338 or the paper's title" autocomplete="off"><button type="button" class="btn" id="en-lk-go">Fill</button></div><div id="en-lk-out"></div></div>` : ''}
+        ${canLookup() ? `<div class="en-lk"><b>Fill from DOI</b><span class="muted"> Paste a DOI (a book's ISBN or a journal's ISSN also work, or type the title) and we fill what we can. You check and correct everything before submitting.</span>
+          <div class="en-lk-row"><input class="input" id="en-lk-q" placeholder="DOI, ISBN, ISSN or the title, e.g. 10.1016/j.eswa.2020.113338" autocomplete="off"><button type="button" class="btn" id="en-lk-go">Fill</button></div><div id="en-lk-out"></div></div>` : ''}
         <div class="en-fields">${main.map(f => fieldHtml(f)).join('')}</div>
         ${more.length ? `<details class="en-more"><summary>More details <span class="muted">(${more.length} optional)</span></summary><div class="en-fields">${more.map(f => fieldHtml(f)).join('')}</div></details>` : ''}
         <div class="en-actions"><button class="btn" id="en-save">Save draft</button><button class="btn primary large" id="en-submit">Submit for approval</button><span class="muted" id="en-saved"></span></div></div></div>`;
@@ -90,7 +90,7 @@
     $('#en-submit').onclick = go(submit);
   }
 
-  const canLookup = () => E.form && E.form.fields.some(f => /^identifier(\.|$)/.test(f.fid) || /\b(doi|isbn)\b/i.test(f.q));
+  const canLookup = () => !!(E.form && E.form.lookup);
   async function runLookup(text) {
     const q = (text || $('#en-lk-q').value).trim(), out = $('#en-lk-out'); if (!q) return;
     out.innerHTML = '<span class="muted">Looking it up…</span>';

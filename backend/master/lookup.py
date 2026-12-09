@@ -7,6 +7,7 @@ access, and Scopus, quartiles and impact factors are not in these records, so th
 
 What comes back is a suggestion. The page fills only empty fields and marks them "filled automatically"; the author checks them,
 the approver sees in the entry's history that it was pre-filled.
+Also: an ISBN (Open Library, which knows far more printed books than Crossref) and a journal's ISSN (Crossref's journal record).
 """
 import html
 import json
@@ -49,6 +50,9 @@ def parse_query(text: str) -> Tuple[str, str]:
     m = DOI_RE.search(t)
     if m:
         return "doi", m.group(0).rstrip(".,;:)]}'\"").lower()
+    issn = re.fullmatch(r"(?:issn[:\s]*)?(\d{4})-?(\d{3}[\dXx])", t, re.I)
+    if issn:
+        return "issn", f"{issn.group(1)}-{issn.group(2).upper()}"
     digits = re.sub(r"[\s-]", "", t)
     if re.fullmatch(r"(97[89])?\d{9}[\dXx]", digits) and len(digits) in (10, 13):
         return "isbn", digits.upper()
@@ -147,7 +151,7 @@ def normalize(m: Dict[str, Any]) -> Dict[str, Any]:
     typ = m.get("type") or ""
     event = _clean((m.get("event") or {}).get("name"))
     doi = (m.get("DOI") or "").lower()
-    return {"doi": doi, "url": f"https://doi.org/{doi}" if doi else "", "type": typ, "title": _first(m.get("title")),
+    return {"kind": "work", "subjects": "", "doi": doi, "url": f"https://doi.org/{doi}" if doi else "", "type": typ, "title": _first(m.get("title")),
             "container": event if typ == "proceedings-article" and event else _first(m.get("container-title")) or event,
             "publisher": _clean(m.get("publisher")), "issn": _issn(m), "isbn": _isbn(m), "volume": _clean(m.get("volume")), "issue": _clean(m.get("issue")),
             "pages": _clean(m.get("page")), "date": _issued(m), "authors": authors}
@@ -157,6 +161,52 @@ def by_doi(doi: str) -> Dict[str, Any]:
     def fetch():
         return normalize(_http_json(f"{CROSSREF}/works/{urllib.parse.quote(doi, safe='/')}")["message"])
     return _cached("doi:" + doi, fetch)
+
+
+def _book_date(text: str) -> Optional[List[int]]:
+    """Open Library dates are free text: '2009', 'March 2019', 'June 5, 2012'."""
+    months = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
+    y = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", text or "")
+    if not y:
+        return None
+    mo = next((months[w[:3]] for w in re.findall(r"[a-z]+", (text or "").lower()) if w[:3] in months), None)
+    d = re.search(r"\b(\d{1,2})\b", re.sub(y.group(0), "", text or ""))
+    return [int(y.group(0))] + ([mo] + ([int(d.group(1))] if d and mo and 1 <= int(d.group(1)) <= 31 else []) if mo else [])
+
+
+def by_isbn(isbn: str) -> Optional[Dict[str, Any]]:
+    """A printed book by ISBN from Open Library; None when it does not know it."""
+    def fetch():
+        data = _http_json(f"https://openlibrary.org/api/books?bibkeys=ISBN:{isbn}&format=json&jscmd=data").get(f"ISBN:{isbn}")
+        if not data:
+            return None
+        return {"kind": "book", "subjects": "", "doi": "", "url": "", "type": "", "title": _clean(data.get("title") + (": " + data["subtitle"] if data.get("subtitle") else "")),
+                "container": "", "publisher": _clean((data.get("publishers") or [{}])[0].get("name")), "issn": "", "isbn": isbn, "volume": "", "issue": "", "pages": "",
+                "date": _book_date(data.get("publish_date")), "authors": [{"name": _clean(a.get("name")), "affiliation": ""} for a in data.get("authors", []) if a.get("name")]}
+    return _cached("ol:" + isbn, fetch)
+
+
+SPAM = re.compile(r"discount|coupon|promo code|\d+\s*% off|buy now|click here", re.I)
+
+
+def book_record(isbn: str) -> Optional[Dict[str, Any]]:
+    """Crossref's book record is the publisher's own, so it comes first. Open Library is contributed by the public and is sometimes wrong
+    (it once returned an advertisement for a well-known textbook), so it is the fallback and obvious junk is dropped."""
+    for r in search("isbn", isbn):
+        if r["type"] in ("book", "monograph", "edited-book", "reference-book") and re.sub(r"[^0-9X]", "", r["isbn"].upper()) == isbn:
+            return r
+    rec = by_isbn(isbn)
+    return None if rec and SPAM.search(rec["title"]) else rec
+
+
+def by_issn(issn: str) -> Dict[str, Any]:
+    """A journal (not a paper): its name, publisher and ISSNs, for forms that ask about the journal itself."""
+    def fetch():
+        m = _http_json(f"{CROSSREF}/journals/{issn}")["message"]
+        subjects = ", ".join(_clean(x.get("name") if isinstance(x, dict) else x) for x in (m.get("subjects") or [])[:3])
+        return {"kind": "journal", "subjects": subjects, "doi": "", "url": "", "type": "journal", "title": "", "container": _clean(m.get("title")), "publisher": _clean(m.get("publisher")),
+                "issn": " / ".join(dict.fromkeys([issn] + [x for x in m.get("ISSN", []) if x != issn])), "own_issn": issn, "isbn": "", "volume": "", "issue": "", "pages": "", "date": None, "authors": []}
+    return _cached("issn:" + issn, fetch)
 
 
 def search(kind: str, text: str, rows: int = 5) -> List[Dict[str, Any]]:
@@ -216,14 +266,15 @@ def match_people(conn, authors: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     students = [(r[0], r[1], tokens(r[1])) for r in conn.execute("SELECT roll_no, full_name FROM students WHERE status = 'Active'")]
     out = []
     for a in authors:
-        mine, found, ambiguous = tokens(a["name"]), None, False
+        mine, found, ambiguous, is_student = tokens(a["name"]), None, False, False
         for pool in (faculty, students):
             hits = [(i, n) for i, n, t in pool if same_person(mine, t)]
             if len(hits) == 1:
                 found = hits[0]
+                is_student = pool is students
                 break
             ambiguous = ambiguous or len(hits) > 1
-        out.append({**a, "as": f"{found[0]} - {found[1]}" if found else None, "ambiguous": bool(ambiguous and not found)})
+        out.append({**a, "student": is_student, "as": f"{found[0]} - {found[1]}" if found else None, "ambiguous": bool(ambiguous and not found)})
     return out
 
 
@@ -264,7 +315,23 @@ def fill_for_form(rec: Dict[str, Any], people: List[Dict[str, Any]], fields: Lis
     for f in fields:
         base, q, kind = f["fid"].split(".")[0], f["q"].lower(), f["type"]
         value: Optional[str] = None
-        if base == "title":
+        if base == "venue_url" or ("url" in q and ("article" in q or "published" in q)):
+            value = rec["url"]
+        elif rec["kind"] == "journal" and "issn" in q:
+            value = rec.get("own_issn") or rec["issn"]
+        elif base == "x_journal_name":
+            value = rec["container"]
+        elif base == "host_org":
+            value = rec["publisher"]
+        elif base == "x_subject_area":
+            value = rec["subjects"] or None
+        elif base == "organizer":
+            value = rec["container"] or rec["publisher"]
+        elif base == "result_date" and kind == "date":
+            value = _date_value(rec["date"])
+        elif kind == "roster_roll":
+            value = "\n".join(p["as"].split(" - ")[0] for p in people if p.get("student")) or None
+        elif base == "title":
             value = rec["title"]
         elif base == "venue_publisher":
             value = rec["container"]
@@ -284,15 +351,13 @@ def fill_for_form(rec: Dict[str, Any], people: List[Dict[str, Any]], fields: Lis
             value = rec["publisher"]
         elif "volume" in q:
             value = _volume_issue(rec, "page" in q)
-        elif base == "venue_url" or ("url" in q and ("article" in q or "published" in q)):
-            value = rec["url"]
         if value and (kind != "choice" or value in (f.get("choices") or [])):
             out[f["fid"]] = value
     return out
 
 
 def summary(rec: Dict[str, Any]) -> Dict[str, Any]:
-    return {"doi": rec["doi"], "title": rec["title"], "container": rec["container"], "type": rec["type"], "year": (rec["date"] or [None])[0],
+    return {"doi": rec["doi"], "title": rec["title"] or rec["container"], "container": rec["container"], "type": rec["type"], "year": (rec["date"] or [None])[0],
             "authors": [a["name"] for a in rec["authors"]]}
 
 
@@ -301,9 +366,15 @@ def lookup(conn, user_id: str, text: str, fields: List[Dict[str, Any]]) -> Dict[
     kind, q = parse_query(text)
     check_rate(user_id)
     try:
-        if kind == "doi":
+        rec = None
+        if kind == "issn":
+            rec = by_issn(q)
+        elif kind == "isbn":
+            rec = book_record(q)
+        elif kind == "doi":
             rec = by_doi(q)
             _enrich_affiliations(rec)
+        if rec:
             people = match_people(conn, rec["authors"])
             fill = fill_for_form(rec, people, fields)
             return {"kind": "record", "summary": summary(rec), "fill": fill, "labels": {f["fid"]: f["q"] for f in fields if f["fid"] in fill},
@@ -311,6 +382,12 @@ def lookup(conn, user_id: str, text: str, fields: List[Dict[str, Any]]) -> Dict[
         found = search(kind, q)
         return {"kind": "candidates", "candidates": [summary(r) for r in found]}
     except NotFound:
-        raise HTTPException(404, "No record was found for that DOI. Check it, or fill the form in by hand")
+        raise HTTPException(404, "No record was found for that. Check it, or fill the form in by hand")
     except LookupFailed:
         raise HTTPException(502, "The look-up service could not be reached right now. You can fill the form in by hand")
+
+
+def available(category: str, fields: List[Dict[str, Any]]) -> bool:
+    """Does this form have anything a look-up could fill? Judged by what it asks, not by its id, because the Admin can rename and add."""
+    asks = " ".join(f["q"].lower() for f in fields)
+    return bool(re.search(r"\b(doi|isbn|issn)\b", asks) or "publication" in (category or "").lower())

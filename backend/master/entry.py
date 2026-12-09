@@ -65,9 +65,12 @@ def form_for(form_id: str, category: str) -> Dict[str, Any]:
         raise HTTPException(404, "That kind of entry no longer exists")
     qs = [q for q in blocks.questions_for(spec, category, legacy=False) if _shown(q)]
     qs.sort(key=lambda q: ZONE_ORDER.get(q.get("zone"), 1))                     # stable: keeps the Admin's order inside each part
-    return {"form_id": form_id, "category": category, "title": category,
+    out = {"form_id": form_id, "category": category, "title": category,
             "fields": [{"fid": q["fid"], "q": display_label(q), "type": _widget(q), "req": bool(q.get("req")), "help": q.get("help"), "choices": q.get("choices"), "zone": q.get("zone"), "nl": q.get("nl"),
                         "default": None} for q in qs]}      # consent is never pre-ticked: the person chooses
+    from backend.master import lookup
+    out["lookup"] = lookup.available(category, out["fields"])        # show "Fill from DOI" only where it can help
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ people look-ups used by the entry screen

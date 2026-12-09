@@ -81,3 +81,4 @@ def test_an_unreachable_service_gives_a_friendly_error(world, monkeypatch):
     monkeypatch.setattr(lookup, "_http_json", down)
     r = client.get(f"/api/entry/lookup?form_id={RESEARCH}&category={JOURNAL}&q=10.5555/abc", headers=token("EMP001"))
     assert r.status_code == 502 and "by hand" in r.json()["detail"]
+

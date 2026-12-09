@@ -52,3 +52,9 @@
 .bd-draft { position: sticky; top: var(--header-h, 52px); z-index: 5; } .bd-more { margin-top: 12px; font-size: 13px; } .bd-more summary { cursor: pointer; color: var(--accent); font-weight: 500; margin-bottom: 8px; }
 .en-hd { margin: -2px 0 8px; font-size: 13px; color: var(--muted); max-width: 900px; } .en-doc { margin-top: 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; } .en-doc:empty { display: none; } .bd-in { opacity: .7; font-style: italic; }
 .en h4.en-h { font-weight: 700; font-size: 15px; color: var(--text, #111827); margin-top: 22px; }
+
+.en-lk { margin: 10px 0 4px; padding: 12px 14px; border: 1px dashed var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.en-lk-row { display: flex; gap: 8px; margin-top: 8px; } .en-lk-row .input { flex: 1; } #en-lk-out { margin-top: 8px; font-size: 13px; } #en-lk-out .en-hit { display: block; width: 100%; text-align: left; margin-top: 4px; }
+.en-lk-bad { color: var(--bad); } .en-lk-ok { line-height: 1.5; }
+.en-f.auto input, .en-f.auto textarea, .en-f.auto select { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.en-auto { font-style: normal; font-size: 11px; color: var(--accent); margin-left: 6px; }

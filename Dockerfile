@@ -22,7 +22,7 @@ RUN pip install -r requirements.txt
 COPY . .
 
 # a pristine copy of the settings: the demo service puts these back when it resets (the normal service never touches it)
-RUN cp -r /app/config /app/config.default
+RUN cp -r /app/config/defaults /app/config.default
 
 # Runs as an ordinary user. The entrypoint starts as root only to fix the ownership of the mounted data disk
 # (Render mounts it root-owned), then drops to this user before the server starts.

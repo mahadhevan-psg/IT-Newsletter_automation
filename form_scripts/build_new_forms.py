@@ -14,6 +14,7 @@ A new database starts from config/master_forms.json; an existing one takes it ov
 import copy
 import json
 import os
+import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -136,6 +137,8 @@ def main():
     for name, doc, indent in (("master_forms.json", master, 1), ("form_mappings.json", mappings, 2), ("section_categories.json", sections, 2)):
         with open(os.path.join(CONFIG, name), "w", encoding="utf-8") as f:
             json.dump(doc, f, indent=indent, ensure_ascii=False)
+    for name in ("form_mappings.json", "section_categories.json"):          # what a new installation starts from
+        shutil.copyfile(os.path.join(CONFIG, name), os.path.join(CONFIG, "defaults", name))
     print("Wrote config/master_forms.json, config/form_mappings.json, config/section_categories.json")
     for fid, s in forms.items():
         print(f"  {fid}: {len(s['categories'])} categories, {sum(1 for q in s['questions'] if q['type'] != 'section')} questions")

@@ -194,7 +194,7 @@ async function boot() {
     { group: 'Administration', items: [['uploads', 'Bulk data upload'], ['faculty', 'Faculty & roles'], ['classes', 'View classes'], students, ['builder', 'Software customization'], studio] },
     ['mine', 'Contribution tracker'], ['account', 'Account'],
   ] : [
-    ['dash', 'Dashboard'], ['entry', 'Data submission'], ['records', 'Reports'], ['review', 'Returned submissions'],
+    ['dash', 'Dashboard'], ['entry', 'Data submission'], ['records', 'Reports'], ['review', 'My Submissions'],
     students, ['faculty', 'View faculty data', () => me.roles.includes('HOD')],
     studio, ['mine', 'Contribution tracker'], ['account', 'Account'],
   ];

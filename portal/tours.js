@@ -19,9 +19,9 @@
     const welcome = () => {
       const blocks = [];
       if (has('ADMIN')) blocks.push(role('Admin', 'You run the system: add faculty and give them roles, choose each class\'s tutor, change the forms under Software customization, upload placement sheets, and see every analytic.'));
-      if (has('HOD')) blocks.push(role('Head of Department', 'You see every student, faculty member and chart, can explore all of the department\'s work by type, and open the Newsletter studio. You also <b>approve the entries</b> faculty submit (see <b>Returned submissions</b>).'));
+      if (has('HOD')) blocks.push(role('Head of Department', 'You see every student, faculty member and chart, can explore all of the department\'s work by type, and open the Newsletter studio. You also <b>approve the entries</b> faculty submit (see <b>My Submissions</b>, under <b>To review</b>).'));
       if (has('PC')) blocks.push(role('Programme Coordinator', 'You coordinate your programme. Like all faculty you can see every record in the department; your view is read-only.'));
-      if (has('TUTOR')) blocks.push(role('Class tutor', 'You look after your own class: add or remove students, and follow its achievements, participation and placements. <b>You approve your students\' placement details</b> (see <b>Returned submissions</b>).'));
+      if (has('TUTOR')) blocks.push(role('Class tutor', 'You look after your own class: add or remove students, and follow its achievements, participation and placements. <b>You approve your students\' placement details</b> (see <b>My Submissions</b>, under <b>To review</b>).'));
       blocks.push(role('Faculty', blocks.length
         ? 'You also have your own page of everything you have entered (see <b>Contribution tracker</b>).'
         : 'You can see and download all the department\'s records: records, placements and everyone\'s activities. Your own page (<b>Contribution tracker</b>) lists what you have entered.'));
@@ -43,7 +43,7 @@
 
     const S = [];                                                   // sections, in tab order, only the ones this person can open
     S.push({ id: 'basics', label: 'Menu and top bar', hint: 'Menu, Help, sign out', steps: () => [
-      { target: '#nav-toggle', before: () => { setNav(false); window.scrollTo(0, 0); }, title: 'The menu button', body: '<p>This button opens the menu. A red number on it means entries are waiting under <b>Returned submissions</b>.</p>', place: 'bottom' },
+      { target: '#nav-toggle', before: () => { setNav(false); window.scrollTo(0, 0); }, title: 'The menu button', body: `<p>This button opens the menu. A red number on it means entries are waiting under <b>${me.roles.includes('ADMIN') ? 'Returned submissions' : 'My Submissions'}</b>.</p>`, place: 'bottom' },
       { before: async () => { setNav(true); await TourUtil.sleep(260); }, target: '#tabs', title: 'Your menu', body: '<p>Each item is a part of the portal; one with an arrow opens to show more. <b>What you see depends on your role</b>, so you only get what you can use. We will visit them one by one.</p>', place: 'right' },
       { before: () => setNav(false), target: '.tour-help', title: 'Help', body: '<p>Replay this tour, or have just the page you are on explained.</p>', place: 'bottom' },
       { target: '#who', title: 'Who you are', body: '<p>Your name and role(s).</p>', place: 'bottom' },
@@ -65,7 +65,7 @@
       { target: '.bd-fields', title: 'Fields', body: '<p>Click a field to change its name, kind, choices or newsletter role. Retire a field to hide it from new entries while keeping old answers.</p>', place: 'top' },
       { target: '#bd-edit', title: 'Draft, then publish', body: '<p>Your changes stay in a draft. <b>Publish changes</b> makes them live for everyone and updates the newsletter. History lets you go back to an earlier version.</p>', place: 'left' },
     ] });
-    S.push({ id: 'review', label: 'Returned submissions', hint: 'Check, edit and approve entries', steps: () => [
+    S.push({ id: 'review', label: me.roles.includes('ADMIN') ? 'Returned submissions' : 'My Submissions', hint: 'Check, edit and approve entries', steps: () => [
       { before: goTab('review'), target: '#rv-tabs', title: 'Where entries wait', body: `<p>${me.roles.includes('ADMIN') || me.roles.includes('HOD') ? 'Entries wait here until you decide. <b>Nothing is used in the application before it is approved.</b>' : me.tutor_class_ids.length ? 'The placement details of your students wait here for your approval.' : 'Entries sent back to you for correction appear here, and you can follow what you submitted.'}</p><p>The red number on the tab is how many need you.</p>`, place: 'bottom' },
       { target: '#rv-list', title: 'The queue', body: '<p>Click an entry to read it. An orange mark means something needs a look (a roll number that matches nobody, a missing link). Tick several and use <b>Approve selected</b>, or <b>Approve all clean</b> for those with no marks.</p>', place: 'right' },
       { target: '#rv-detail', optional: true, title: 'Read, then decide', body: '<p>Answers are listed as in the form, and the people the IDs belong to are shown, so mistakes stand out. Hover a value and click the pencil to fix it.</p>', place: 'left' },

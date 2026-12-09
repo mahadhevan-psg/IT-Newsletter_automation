@@ -25,8 +25,8 @@ else
 
     # settings the studio edits (forms, sections, layouts, front pages): start from the shipped copy, then keep the disk's copy forever
     for f in form_mappings.json section_categories.json section_layouts.json front_matter.json; do
-        if [ ! -e "$DATA/config/$f" ] && [ -f "$APP/config/$f" ]; then
-            cp "$APP/config/$f" "$DATA/config/$f"
+        if [ ! -e "$DATA/config/$f" ] && [ -f "$APP/config/defaults/$f" ]; then
+            cp "$APP/config/defaults/$f" "$DATA/config/$f"
         fi
         ln -sfn "$DATA/config/$f" "$APP/config/$f"
     done

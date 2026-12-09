@@ -13,6 +13,8 @@
   const RV = { scope: '', items: [], total: 0, sel: null, detail: null, edit: false, edits: {}, checked: new Set(), form: '', q: '', flagged: false, summary: {}, showEmpty: false, timer: null, status: 'APPROVED', ticket: 0 };
 
   const canDecide = () => me.roles.includes('ADMIN') || me.roles.includes('HOD') || me.tutor_class_ids.length > 0;
+  // The Admin submits nothing, so theirs stays the queue of returned work; for everyone else it is their own submissions.
+  const sectionName = () => me.roles.includes('ADMIN') ? 'Returned submissions' : 'My Submissions';
   const fmtDate = s => { if (!s) return ''; const d = new Date(String(s).replace(' ', 'T')); return isNaN(d) ? esc(s) : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
   const fmtTime = s => { const d = new Date(String(s).replace(' ', 'T') + (String(s).includes('Z') ? '' : 'Z')); return isNaN(d) ? esc(s || '') : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
   const chip = (text, tone) => `<span class="pill ${tone || ''}">${esc(text)}</span>`;
@@ -31,7 +33,7 @@
       const s = await api('/api/review/summary'); RV.summary = s;
       const b = document.querySelector('.tab[data-t="review"]'); if (!b) return;
       const n = s.badge > 99 ? '99+' : s.badge;
-      b.innerHTML = 'Returned submissions' + (s.badge ? ` <span class="tab-badge">${n}</span>` : '');
+      b.innerHTML = sectionName() + (s.badge ? ` <span class="tab-badge">${n}</span>` : '');
       const m = document.getElementById('nav-badge');            // the same count on the menu button, seen while the menu is closed
       if (m) { m.textContent = s.badge ? n : ''; m.classList.toggle('hidden', !s.badge); }
     } catch (e) { /* the badge is a convenience */ }
@@ -40,18 +42,20 @@
   // ------------------------------------------------------------------ the Review & submissions screen
   function scopes() {
     const s = RV.summary, list = [];
-    if (canDecide()) list.push({ id: 'review', label: 'To review', n: s.to_review });
-    list.push({ id: 'returned', label: canDecide() ? 'Sent back' : 'Sent back to me', n: (s.returned_to_me || 0) + (canDecide() ? (s.returned_open || 0) : 0) });
-    if (canDecide()) list.push({ id: 'decided', label: 'Approved' });
     if (!me.roles.includes('ADMIN')) list.push({ id: 'mine', label: 'My submissions' });
+    list.push({ id: 'returned', label: 'Returned for review', n: (s.returned_to_me || 0) + (canDecide() ? (s.returned_open || 0) : 0) });
+    if (canDecide()) list.push({ id: 'review', label: 'To review', n: s.to_review });
+    if (canDecide()) list.push({ id: 'decided', label: 'Approved' });
     return list;
   }
   async function viewReview() {
     RV.summary = await api('/api/review/summary');
     const first = scopes();
-    RV.scope = RV.scope && first.some(x => x.id === RV.scope) ? RV.scope : (RV.summary.returned_to_me ? 'returned' : canDecide() ? 'review' : 'mine');
+    // open on My submissions, except when there is something waiting for this person's decision
+    const start = me.roles.includes('ADMIN') ? (RV.summary.returned_to_me ? 'returned' : 'review') : (canDecide() && RV.summary.to_review ? 'review' : 'mine');
+    RV.scope = RV.scope && first.some(x => x.id === RV.scope) ? RV.scope : start;
     RV.sel = null; RV.detail = null; RV.edit = false; RV.edits = {}; RV.checked = new Set();
-    $('#view').innerHTML = `<div class="card-head"><div><h2>Returned submissions</h2><p class="hint" style="margin:2px 0 0" id="rv-sub"></p></div><div id="rv-head-actions"></div></div>
+    $('#view').innerHTML = `<div class="card-head"><div><h2>${sectionName()}</h2><p class="hint" style="margin:2px 0 0" id="rv-sub"></p></div><div id="rv-head-actions"></div></div>
       <div class="rv-tabs" id="rv-tabs"></div><div class="rv-filters" id="rv-filters"></div>
       <div class="rv"><aside class="rv-list" id="rv-list"></aside><section class="rv-detail" id="rv-detail"></section></div>`;
     drawTabs(); await loadList(true);
@@ -308,5 +312,7 @@
 
   // ================================================================== Data sync
   window.Review = { viewReview };
+  // other screens open this one on a chosen tab ("See my submissions" after sending an entry), with no old search hiding it
+  window.reviewOpen = scope => { RV.scope = scope; RV.q = ''; RV.form = ''; RV.flagged = false; show('review'); };
   VIEWS.review = viewReview;
 })();

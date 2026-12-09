@@ -1,2 +1,5 @@
 *.sh text eol=lf
 Dockerfile text eol=lf
+# Windows batch files need Windows line endings
+*.bat text eol=crlf
+*.db binary

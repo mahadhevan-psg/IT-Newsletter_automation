@@ -87,8 +87,10 @@ def test_every_demo_login_works_and_sees_the_right_things(demo):
     tutor = users["Class tutor"]["user"]
     assert len(tutor["tutor_class_ids"]) == 1
     everyone = client.get("/api/master/students?limit=500", headers=auth(users["Admin"])).json()["total"]
-    for role in ("Programme Coordinator (UG)", "Class tutor", "Faculty"):                      # all faculty read what the Admin reads
-        assert client.get("/api/master/students?limit=500", headers=auth(users[role])).json()["total"] == everyone, role
+    students = lambda role: client.get("/api/master/students?limit=500", headers=auth(users[role]))
+    assert students("Programme Coordinator (UG)").json()["total"] == everyone
+    assert 0 < students("Class tutor").json()["total"] < everyone                              # own class only
+    assert students("Faculty").status_code == 403
     editable = [c for c in client.get("/api/master/classes", headers=auth(users["Class tutor"])).json() if c["can_edit"]]
     assert [c["class_id"] for c in editable] == tutor["tutor_class_ids"]                       # and change only their own class
     comps = client.get("/api/diary/companies", headers=auth(users["Student"])).json()

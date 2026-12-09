@@ -80,10 +80,11 @@ def test_tutor_cannot_touch_other_class(world):
     r = upload("/api/master/students/upload", ["Roll No", "Full Name"], [["21IT101", "Hijack"]], world["t1"], class_id=world["classes"]["UG-G1-3"])
     assert r.json()["added"] == 0 and r.json()["errors"], r.text
     rows = client.get("/api/master/students", headers=auth(world["t1"])).json()
-    assert rows["total"] == 4                                                        # every faculty member reads every class ...
+    assert rows["total"] == 3                                                        # a tutor's list is their own class
     assert client.post("/api/master/students/21IT101/remove", headers=auth(world["t1"])).status_code == 403      # ... but changes only their own
     assert client.put(f"/api/master/classes/{world['classes']['UG-G2-3']}/term", json={"semester": 6}, headers=auth(world["t1"])).status_code == 403
-    assert client.put(f"/api/master/classes/{world['classes']['UG-G1-3']}/term", json={"semester": 6}, headers=auth(world["t1"])).status_code == 200
+    assert client.put(f"/api/master/classes/{world['classes']['UG-G1-3']}/term", json={"semester": 6}, headers=auth(world["t1"])).status_code == 403
+    assert client.put(f"/api/master/classes/{world['classes']['UG-G1-3']}/term", json={"semester": 6}, headers=auth(world["admin"])).status_code == 200
     assert client.put("/api/master/faculty/EMP003/roles", json={"roles": []}, headers=auth(world["t1"])).status_code == 403
 
 
@@ -149,16 +150,17 @@ def test_research_and_other_forms(world):
     assert ["Quartile", "Q1"] in d["facts"] or any(v == "Q1" for _, v in d["facts"]), d["facts"]
     with db() as c:
         assert tuple(c.execute("SELECT funding_amount, quartile FROM research_outputs").fetchone()) == (1200000, "Q1")
-    # a faculty member with no role at all reads everything the Admin reads, and changes nothing
+    # a faculty member with no role reads the department's records but not the student or faculty lists, and changes nothing
     fac = signin("EMP003", world["creds"]["EMP003"])
     admin = auth(world["admin"])
-    for url in ("/api/master/submissions", "/api/master/students", "/api/master/placements/offers", "/api/master/placements/profiles"):
+    assert client.get("/api/master/students", headers=auth(fac)).status_code == 403            # no student list without a role
+    for url in ("/api/master/submissions", "/api/master/placements/offers", "/api/master/placements/profiles"):
         assert client.get(url, headers=auth(fac)).json()["total"] == client.get(url, headers=admin).json()["total"], url
     for url in ("/api/master/works/catalog", "/api/master/faculty/EMP001/profile", "/api/master/students/21IT101/profile", "/api/master/placements/student/21IT001",
                 "/api/master/downloads/offers?columns=roll_no,company", "/api/master/works/export?group=RESEARCH&columns=title", f"/api/master/submissions/{sid}"):
         assert client.get(url, headers=auth(fac)).status_code == 200, url
     assert client.get("/api/master/analytics", headers=auth(fac)).json()["department"]
-    assert len(client.get("/api/master/faculty", headers=auth(fac)).json()) == 4
+    assert client.get("/api/master/faculty", headers=auth(fac)).status_code == 403           # faculty list: Admin and HoD
     for method, url in (("post", "/api/master/students/21IT001/remove"), ("post", "/api/master/faculty/EMP001/reset-password"), ("get", "/api/master/placements/template"),
                         ("get", "/api/master/submissions/unmatched")):
         assert getattr(client, method)(url, headers=auth(fac)).status_code == 403, url
@@ -238,21 +240,22 @@ def test_semester_sets_the_year_and_class_code_and_nobody_is_promoted(world):
     assert client.post(f"/api/master/classes/{cid}/promote", headers=auth(t1)).status_code in (404, 405)   # no promote any more
 
     # semester 6 is still year 3: same class code
-    assert client.put(f"/api/master/classes/{cid}/term", json={"semester": 6}, headers=auth(t1)).json()["class_code"] == "UG-G1-3"
+    assert client.put(f"/api/master/classes/{cid}/term", json={"semester": 6}, headers=auth(world["admin"])).json()["class_code"] == "UG-G1-3"
     # semester 7 is year 4, but UG-G1-4 is taken by another class right now: both are in year 4 at once, the code tells them apart
-    r = client.put(f"/api/master/classes/{cid}/term", json={"semester": 7}, headers=auth(t1)).json()
+    r = client.put(f"/api/master/classes/{cid}/term", json={"semester": 7}, headers=auth(world["admin"])).json()
     assert r == {"class_code": "UG-G1-4-S7", "year_no": 4, "current_semester": 7}, r
     now = {c["class_id"]: c for c in client.get("/api/master/classes", headers=auth(world["admin"])).json()}
     assert now[cid]["year_no"] == now[world["classes"]["UG-G1-4"]]["year_no"] == 4
     assert client.get(f"/api/master/students?class_id={cid}", headers=auth(t1)).json()["total"] == 3         # the students stayed in their class
     # limits: UG has 8 semesters, PG 4
-    assert client.put(f"/api/master/classes/{cid}/term", json={"semester": 9}, headers=auth(t1)).status_code == 400
+    assert client.put(f"/api/master/classes/{cid}/term", json={"semester": 9}, headers=auth(world["admin"])).status_code == 400
     pg = world["classes"]["PG-1"]
     assert client.put(f"/api/master/classes/{pg}/term", json={"semester": 5}, headers=auth(world["admin"])).status_code == 400
     assert client.put(f"/api/master/classes/{pg}/term", json={"semester": 4}, headers=auth(world["admin"])).json()["class_code"] == "PG-2-S4"      # PG-2 is taken (semester 3)
     # back to semester 8 -> year 4 still; the final semester allows graduating, earlier ones do not
     assert client.post(f"/api/master/classes/{pg}/graduate", headers=auth(world["admin"])).status_code == 200
-    assert client.post(f"/api/master/classes/{cid}/graduate", headers=auth(t1)).status_code == 400    # semester 7 of 8
+    assert client.post(f"/api/master/classes/{cid}/graduate", headers=auth(world["admin"])).status_code == 400    # semester 7 of 8
+    assert client.post(f"/api/master/classes/{cid}/graduate", headers=auth(t1)).status_code == 403               # graduating is the Admin's
 
 
 def test_admin_adds_classes_and_graduates_keep_their_history(world):
@@ -262,8 +265,8 @@ def test_admin_adds_classes_and_graduates_keep_their_history(world):
     assert new["class_code"] == "UG-G1-2-S4"                                       # year 2 already exists (semester 3): a second year-2 class
     assert client.post("/api/master/classes", json={"programme": "UG", "semester": 1}, headers=auth(admin)).status_code == 400   # UG needs a group
     # the tutor's class reaches the last semester and graduates: students become Graduated, the class closes
-    assert client.put(f"/api/master/classes/{cid}/term", json={"semester": 8}, headers=auth(t1)).json()["class_code"] == "UG-G1-4-S8"
-    assert client.post(f"/api/master/classes/{cid}/graduate", headers=auth(t1)).json()["graduated"] == 3
+    assert client.put(f"/api/master/classes/{cid}/term", json={"semester": 8}, headers=auth(world["admin"])).json()["class_code"] == "UG-G1-4-S8"
+    assert client.post(f"/api/master/classes/{cid}/graduate", headers=auth(world["admin"])).json()["graduated"] == 3
     assert client.get(f"/api/master/students?class_id={cid}&status=Active", headers=auth(t1)).json()["total"] == 0           # no longer an active class
     assert cid not in [c["class_id"] for c in client.get("/api/master/classes", headers=auth(t1)).json()]
     assert cid in [c["class_id"] for c in client.get("/api/master/classes?include_completed=true", headers=auth(admin)).json()]

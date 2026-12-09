@@ -390,7 +390,7 @@ async function viewClasses() {
   const classes = await api('/api/master/classes'); meta.classes = classes;
   const admin = me.roles.includes('ADMIN');
   $('#view').innerHTML = `<div class="card-head"><h2>View classes</h2>${admin ? '<button class="btn primary" id="add-class">+ Add class</button>' : ''}</div>
-    <p class="hint">A class is known by its tutor and its semester. Two semesters make a year (UG has 8 semesters, PG has 4), so the year and the class code follow the semester the tutor sets: nobody is promoted, the students simply stay in their class as it moves up. Two classes can be in the same year at once. Only the Admin changes a class's tutor or adds a class.</p>` +
+    <p class="hint">A class is known by its tutor and its semester. Two semesters make a year (UG has 8 semesters, PG has 4), so the year and the class code follow the semester the Admin sets: nobody is promoted, the students simply stay in their class as it moves up. Two classes can be in the same year at once. Only the Admin changes a class's tutor or adds a class.</p>` +
     (classes.map(c => `<div class="card" data-c="${c.class_id}"><div class="card-head"><div><h3>${esc(c.class_code)} · ${esc(c.ay_id)}</h3>
       <span class="muted">${c.student_count} active students</span></div>
       <div class="filters" style="margin:0">

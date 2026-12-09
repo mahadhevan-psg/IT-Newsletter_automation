@@ -51,8 +51,8 @@
     ] });
     S.push({ id: 'dash', label: 'Dashboard', hint: 'The department at a glance', steps: () => [
       { before: goTab('dash'), target: '#view .filters', title: 'Choose what to look at', body: `<p>Pick an <b>academic year</b>${me.all_access ? ', a <b>programme</b>' : ''} and a <b>class</b>.${me.all_access ? ' Programme and class narrow the two student cards; the other four always show the whole department.' : ' Every number below follows your choice.'}</p>` },
-      { target: '#dash-cards', title: 'The six categories at a glance', body: '<p>Each card shows a total and the most important figures of one category. <b>Click a card</b> to see its details on the right.</p>', place: 'right' },
-      { target: '#dash-detail', title: 'The details', body: '<p>Charts and lists for the card you chose; this panel scrolls on its own. Where you see a roll number or an employee ID, click it to open that person\'s page.</p>', place: 'left' },
+      { target: '#dash-cards', title: 'The six categories at a glance', body: '<p>Each card shows a total and the most important figures of one category. <b>Click a card</b> to see its statistics below; click it again to return to the overall picture.</p>', place: 'bottom' },
+      { target: '#dash-detail', title: 'The details', body: '<p>The department\'s overall achievements, or the charts and lists of the card you chose. Where you see a roll number or an employee ID, click it to open that person\'s page.</p>', place: 'top' },
     ] });
     if (!has('ADMIN')) S.push({ id: 'entry', label: 'Data submission', hint: 'Record what happened', steps: () => [
       { before: goTab('entry'), target: '#en-q', title: 'Say what happened', body: '<p>Type a word (hackathon, paper, MoU, award) or pick a tile below. There are no forms to hunt for: each tile opens the right entry.</p>', place: 'bottom' },

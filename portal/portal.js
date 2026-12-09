@@ -265,61 +265,132 @@ function dashValue(x) {
   return Number(x.value).toLocaleString('en-IN');
 }
 const dashFull = x => x.kind === 'money' ? ` title="₹${esc(fmtMoney(x.value))}"` : '';
+// ---- charts, drawn in plain HTML / SVG so nothing has to be downloaded
+const CARD_COLOR = { research: '#12336b', faculty: '#2a9d8f', department: '#d99a00', outreach: '#d9603b', student: '#6a4c93', placement: '#3f8fd2' };
+const PAL = ['#12336b', '#e0a100', '#2a9d8f', '#d9603b', '#6a4c93', '#3f8fd2', '#7aa563', '#b5651d'];
+const NONE = '<div class="empty">No data yet.</div>';
+const pctOf = (v, t) => t ? Math.round(1000 * v / t) / 10 : 0;
+function topN(series, n) {                                         // the biggest n slices; the rest become "Others" so the picture stays readable
+  const s = (series || []).filter(x => x.value > 0).sort((a, b) => b.value - a.value);
+  return s.length <= n ? s : [...s.slice(0, n - 1), { label: 'Others', value: s.slice(n - 1).reduce((t, x) => t + x.value, 0) }];
+}
+function donut(series, center = 'total') {
+  const data = topN(series, 7), total = data.reduce((t, s) => t + s.value, 0);
+  if (!total) return NONE;
+  const R = 52, C = 2 * Math.PI * R; let off = 0;
+  const arcs = data.map((s, i) => { const len = C * s.value / total, d = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${PAL[i % PAL.length]}" stroke-width="22" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"><title>${esc(s.label)}: ${s.value}</title></circle>`; off += len; return d; }).join('');
+  return `<div class="dn"><svg viewBox="0 0 140 140" role="img" aria-label="${esc(center)}"><circle r="${R}" cx="70" cy="70" fill="none" stroke="var(--accent-soft)" stroke-width="22"/>${arcs}<text x="70" y="70" text-anchor="middle" class="dn-n">${total.toLocaleString('en-IN')}</text><text x="70" y="86" text-anchor="middle" class="dn-l">${esc(center)}</text></svg>
+    <ul class="dn-key">${data.map((s, i) => `<li><i style="background:${PAL[i % PAL.length]}"></i><span title="${esc(s.label)}">${esc(s.label)}</span><b>${s.value.toLocaleString('en-IN')}</b><small>${pctOf(s.value, total)}%</small></li>`).join('')}</ul></div>`;
+}
+function columns(series, color = PAL[0]) {
+  if (!series || !series.some(s => s.value)) return NONE;
+  const max = Math.max(...series.map(s => s.value), 1);
+  return `<div class="cols">${series.map(s => `<div class="col" title="${esc(s.label)}: ${s.value}"><b>${s.value}</b><span class="col-bar"><i style="height:${Math.max(3, Math.round(100 * s.value / max))}%;background:${color}"></i></span><small>${esc(s.label)}</small></div>`).join('')}</div>`;
+}
+function stacked(trend, names) {                                   // one column per academic year, a coloured part for each section
+  const keys = Object.keys(names).filter(k => trend.some(t => t.values[k])), max = Math.max(...trend.map(t => keys.reduce((n, k) => n + (t.values[k] || 0), 0)), 1);
+  if (!keys.length) return NONE;
+  return `<div class="cols stack">${trend.map(t => { const sum = keys.reduce((n, k) => n + (t.values[k] || 0), 0);
+    return `<div class="col" title="${esc(t.label)}: ${sum} entries"><b>${sum}</b><span class="col-bar"><span class="stk" style="height:${Math.max(3, Math.round(100 * sum / max))}%">${keys.map(k => t.values[k] ? `<i style="flex:${t.values[k]};background:${CARD_COLOR[names[k]]}" title="${esc(k)}: ${t.values[k]}"></i>` : '').join('')}</span></span><small>${esc(t.label)}</small></div>`; }).join('')}</div>
+    <div class="legend">${keys.map(k => `<span><i style="background:${CARD_COLOR[names[k]]}"></i>${esc(k)}</span>`).join('')}</div>`;
+}
+const tile = (n, l, c = '') => `<div class="kpi ${c}"><b>${esc(n ?? '–')}</b><span>${esc(l)}</span></div>`;
+const money = n => dashValue({ kind: 'money', value: n });
+
 function dashCard(h, on, wholeDept) {
-  return `<button type="button" class="hl ${on ? 'on' : ''}" data-h="${h.id}" aria-pressed="${on}">
-    <span class="hl-head"><span class="hl-icon"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">${DASH_ICONS[h.id]}</svg></span><span class="hl-title">${esc(h.title)}<small>${esc(h.unit)}${wholeDept ? ' · whole department' : ''}</small></span><b class="hl-total">${dashValue({ value: h.total })}</b></span>
+  return `<button type="button" class="hl ${on ? 'on' : ''}" data-h="${h.id}" aria-pressed="${on}" style="--c:${CARD_COLOR[h.id]}">
+    <span class="hl-head"><span class="hl-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${DASH_ICONS[h.id]}</svg></span><span class="hl-title">${esc(h.title)}<small>${esc(h.unit)}${wholeDept ? ' · whole department' : ''}</small></span><b class="hl-total">${dashValue({ value: h.total })}</b></span>
     <span class="hl-stats">${h.stats.map(x => `<span class="hl-stat ${x.value ? '' : 'zero'}"${dashFull(x)}><b>${esc(dashValue(x))}</b><span>${esc(x.label)}</span></span>`).join('')}</span>
     <span class="hl-notes">${h.notes.map(x => `<span${dashFull(x)}><b>${esc(dashValue(x))}</b> ${esc(x.label)}</span>`).join('')}</span>
   </button>`;
 }
-// what is shown under the cards for the category that is chosen
+const box = (title, body, wide) => `<div class="card dc ${wide ? 'wide' : ''}"><h4>${title}</h4>${body}</div>`;
+
+// the department's overall picture: what it has done and what it can do, shown while no card is chosen
+const sumOf = (a, id, re) => ((a.highlights.find(h => h.id === id) || {}).categories || []).filter(c => re.test(c.label)).reduce((n, c) => n + c.value, 0);
+function hstack(rows, names) {                                     // a horizontal bar per row, in coloured parts
+  const keys = Object.keys(names), tot = r => keys.reduce((n, k) => n + (r[k] || 0), 0), max = Math.max(...rows.map(tot), 1);
+  if (!rows.some(r => tot(r))) return NONE;
+  return `<div class="hst">${rows.map(r => `<div class="hst-row"><span class="lbl" title="${esc(r.label)}">${esc(r.label)}</span><span class="hst-bar" style="width:${Math.max(3, Math.round(100 * tot(r) / max))}%">${keys.map(k => r[k] ? `<i style="flex:${r[k]};background:${names[k]}" title="${esc(k)}: ${r[k]}"></i>` : '').join('')}</span><b>${tot(r)}</b></div>`).join('')}</div>
+    <div class="legend">${keys.map(k => `<span><i style="background:${names[k]}"></i>${esc(k)}</span>`).join('')}</div>`;
+}
+function dashOverall(a) {
+  const s = a.students, p = a.placements, d = a.department, o = a.overall;
+  const lvl = box('Level', donut(s.by_level, 'entries'));
+  const students = `<div class="cnt-grid">${s.by_category_kind.filter(r => r.achievements + r.participations).map(r => `<div class="cnt"><b>${r.achievements + r.participations}</b><span>${esc(r.label)}</span><small>${r.achievements} ${r.achievements === 1 ? 'achievement' : 'achievements'} · ${r.participations} ${r.participations === 1 ? 'participation' : 'participations'}</small></div>`).join('') || NONE}</div>`;
+  if (!d) return `<div class="kpis">${tile(s.active_students, 'Active students')}${tile(s.students_with_achievements, 'Students with achievements')}${tile(s.participation_rate + '%', 'Participation rate')}${tile(p.placed, 'Placed')}</div>
+    <h3 class="dash-sub">Students</h3>${students}<div class="dash-grid">${lvl}${box('Academic year', columns(s.by_year, CARD_COLOR.student))}${box('Package distribution (LPA)', columns(p.package_distribution, CARD_COLOR.placement))}${box('Recruiters', bars(p.by_company))}</div>`;
+  const pubs = sumOf(a, 'research', /journal|conference|book/i), patents = sumOf(a, 'research', /patent/i);
+  const events = sumOf(a, 'department', /^events/i) + sumOf(a, 'department', /faculty development|fdp|conference|long-term/i);
+  const contests = sumOf(a, 'student', /hackathon|competition|innovation|symposium|paper presentation|project presentation/i);
+  const awards = sumOf(a, 'department', /award|recognition/i) + sumOf(a, 'faculty', /award|hono/i) + (s.by_kind.find(k => /achieve/i.test(k.label)) || { value: 0 }).value;
+  const research = a.highlights.find(h => h.id === 'research').categories.filter(c => c.value > 0);
+  return `<div class="kpis kpis-5">${tile(pubs, 'Research publications', 'k-a')}${tile(patents, 'Patents and IPR', 'k-b')}${tile(money(d.funding_total_inr), 'Research funding won', 'k-e')}
+      ${tile(events, 'Events and programmes organised', 'k-f')}${tile(o.mou_active, 'Industry MoUs running', 'k-c')}
+      ${tile(contests, 'Student competition entries', 'k-d')}${tile(awards, 'Awards and achievements', 'k-e')}${tile(p.placement_percent + '%', 'Of opted-in students placed', 'k-d')}
+      ${tile(sumOf(a, 'faculty', /lecture|keynote|resource person/i), 'Expert lectures and sessions by faculty', 'k-b')}${tile(sumOf(a, 'outreach', /visit|expert|alumni/i), 'Industry visits, talks and alumni sessions', 'k-f')}</div>
+    <h3 class="dash-sub">Research</h3>
+    <div class="cnt-grid">${research.map(c => `<div class="cnt"><b>${c.value}</b><span>${esc(c.label)}</span></div>`).join('') || NONE}</div>
+    <div class="dash-grid two">${box('Quartile', donut(d.research_by_quartile, 'papers'))}${box('Indexing', donut(d.research_by_indexing, 'papers'))}</div>
+    <h3 class="dash-sub">Students</h3>
+    ${students}
+    <div class="dash-grid two">${lvl}${box('Academic year', columns(s.by_year, CARD_COLOR.student))}</div>
+    <h3 class="dash-sub">Placements</h3>
+    <div class="dash-grid two">${box('Package distribution (LPA)', columns(p.package_distribution, CARD_COLOR.placement))}${box('Placed by year', columns(p.by_year, CARD_COLOR.placement))}</div>`;
+}
+// the statistics of the card that is chosen
 function dashDetail(id, a) {
-  const s = a.students, p = a.placements, d = a.department;
-  const categories = () => bars(a.highlights.find(h => h.id === id).categories, '', true);
-  const box = (title, body) => `<div class="card"><h4>${title}</h4>${body}</div>`;
-  const pair = (x, y) => `<div class="grid-2">${x}${y}</div>`;
-  if (id === 'student') return pair(box('By category', categories()), box('By level', bars(s.by_level))) +
-    pair(box('Achievement or participation', bars(s.by_kind)), box('By academic year', bars(s.by_year))) +
-    pair(box('Class-wise participation', table([{ h: 'Class', k: 'label' }, { h: 'Students', k: 'students', num: 1 }, { h: 'Achievers', k: 'achievers', num: 1 }, { h: 'Achievements', k: 'achievements', num: 1 }], s.per_class)),
-      box('Top students', table([{ h: 'Roll no', html: r => profileLink('student', r.roll_no) }, { h: 'Name', k: 'name' }, { h: 'Class', k: 'class_code' }, { h: 'Count', k: 'achievements', num: 1 }], s.top_students)));
-  if (id === 'placement') return `<div class="kpis">${kpi(p.opted_in, 'Opted in')}${kpi(p.opted_out, 'Opted out')}${kpi(p.unplaced_opted_in, 'Opted in, not placed')}${kpi(p.median_lpa ? p.median_lpa + ' LPA' : '–', 'Median package')}</div>` +
-    pair(box('Package distribution (LPA)', bars(p.package_distribution)), box('Offer type', bars(p.by_offer_type))) +
-    pair(box('Top recruiters', bars(p.by_company)), box('Placed per year', bars(p.by_year))) + box('Reasons for opting out', bars(p.opt_out_reasons));
-  if (id === 'research') return box('By category', categories()) + pair(box('By indexing', bars(d.research_by_indexing)), box('By quartile', bars(d.research_by_quartile)));
-  if (id === 'faculty') return pair(box('By category', categories()), box('By level', bars(d.faculty_by_level))) +
-    box('Most active faculty (entries in all forms)', table([{ h: 'ID', html: r => profileLink('faculty', r.emp_id) }, { h: 'Name', k: 'name' }, { h: 'Submissions', k: 'submissions', num: 1 }], d.top_faculty));
-  if (id === 'department') return pair(box('By category', categories()),
-    box('MoU status', table([{ h: 'Partner', k: 'partner' }, { h: 'Expiry', k: 'expiry' }, { h: 'Status', html: r => `<span class="pill ${r.status === 'Active' ? 'ok' : r.status === 'Expired' ? 'bad' : 'warn'}">${r.status}</span>` }], d.mou_status)));
-  return pair(box('By category', categories()), box('Top partners', bars(d.top_partners)));
+  const s = a.students, p = a.placements, d = a.department, h = a.highlights.find(x => x.id === id);
+  const categories = () => bars(h.categories, '', true);
+  const kp = (...x) => `<div class="kpis">${x.join('')}</div>`;
+  const grid = (...x) => {                                          // two columns; a card left alone on the last row takes the whole row
+    x = x.filter(h => !h.includes('No data yet.'));                  // a chart with nothing to draw is left out so no empty box remains
+    let col = 0; x.forEach(h => { if (h.includes('card dc wide')) col = 0; else col = (col + 1) % 2; });
+    if (col === 1) x[x.length - 1] = x[x.length - 1].replace('card dc ', 'card dc wide ');
+    return `<div class="dash-grid two">${x.join('')}</div>`;
+  };
+  if (id === 'student') return kp(tile(s.active_students, 'Active students'), tile(s.students_with_achievements, 'Students with entries'), tile(s.participation_rate + '%', 'Participation rate'), tile(h.total, 'Entries')) +
+    grid(box('By category', categories(), true), box('By level', donut(s.by_level, 'entries')), box('Achievement or participation', donut(s.by_kind, 'entries')),
+      box('By academic year', columns(s.by_year, CARD_COLOR.student)),
+      box('Top students', table([{ h: 'Roll no', html: r => profileLink('student', r.roll_no) }, { h: 'Name', k: 'name' }, { h: 'Class', k: 'class_code' }, { h: 'Count', k: 'achievements', num: 1 }], s.top_students)),
+      box('Class-wise participation', table([{ h: 'Class', k: 'label' }, { h: 'Students', k: 'students', num: 1 }, { h: 'Achievers', k: 'achievers', num: 1 }, { h: 'Achievements', k: 'achievements', num: 1 }], s.per_class), true));
+  if (id === 'placement') return kp(tile(p.opted_in, 'Opted in'), tile(p.opted_out, 'Opted out'), tile(p.unplaced_opted_in, 'Opted in, not placed'), tile(p.median_lpa ? p.median_lpa + ' LPA' : '–', 'Median package')) +
+    grid(box('Package distribution (LPA)', columns(p.package_distribution, CARD_COLOR.placement)), box('Offer type', donut(p.by_offer_type, 'offers')), box('Top recruiters', bars(p.by_company)), box('Placed per year', columns(p.by_year, CARD_COLOR.placement)));
+  if (id === 'research') return kp(tile(h.total, 'Entries'), tile(money(d.funding_total_inr), 'Funding')) + grid(box('By category', categories(), true), box('By indexing', donut(d.research_by_indexing, 'papers')), box('By quartile', donut(d.research_by_quartile, 'papers')));
+  if (id === 'faculty') return kp(tile(h.total, 'Entries'), tile(`${d.faculty_participating} of ${d.faculty_active}`, 'Faculty with entries'), tile(pctOf(d.faculty_participating, d.faculty_active) + '%', 'Faculty participation'), tile(Math.round(d.faculty_hours).toLocaleString('en-IN'), 'Hours of programmes and roles')) +
+    grid(box('By category', categories(), true), box('By level', donut(d.faculty_by_level, 'entries')), box('By type', donut(d.faculty_by_recognition, 'entries')), box('By academic year', columns(d.entries_by_year.FACULTY, CARD_COLOR.faculty)));
+  if (id === 'department') return kp(tile(h.total, 'Entries'), tile(d.department_participants.toLocaleString('en-IN'), 'Participants reached')) + grid(box('By category', categories(), true),
+    box('MoU status', table([{ h: 'Partner', k: 'partner' }, { h: 'Expiry', k: 'expiry' }, { h: 'Status', html: r => `<span class="pill ${r.status === 'Active' ? 'ok' : r.status === 'Expired' ? 'bad' : 'warn'}">${r.status}</span>` }], d.mou_status), true));
+  return kp(tile(h.total, 'Entries'), tile(d.outreach_attendance.toLocaleString('en-IN'), 'Recorded attendance'), tile(d.outreach_partners, 'Partner organisations'), tile(d.mou_status.filter(m => m.status !== 'Expired').length, 'MoUs running')) +
+    grid(box('By category', categories(), true), box('By activity format', donut(d.outreach_by_format, 'activities')), box('By partner type', donut(d.outreach_by_partner_type, 'activities')), box('By target audience', donut(d.outreach_by_audience, 'activities')),
+      box('Attendance by academic year', columns(d.outreach_attendance_by_year, CARD_COLOR.outreach)), box('Top partners', bars(d.top_partners)));
 }
 async function viewDash() {
   const st = { ay: '', cls: '', prog: '', pick: '' };
   let a = null;
-  // the six cards (left) give the whole picture at once; choosing one shows its charts and tables beside them (right)
+  // six cards in two rows of three; below them the department's overall statistics, or those of the card that is chosen (click it again to go back)
   const drawDetail = () => {
     const h = a.highlights.find(x => x.id === st.pick);
-    $('#dash-detail').innerHTML = `<h2 class="dash-h">${esc(h.title)} in detail</h2>${dashDetail(h.id, a)}` +
-      (a.department && !['student', 'placement'].includes(h.id) ? `<div class="card"><h4>All form entries by academic year</h4>${bars(a.department.submissions_by_year)}</div>` : '');
-    $('#dash-detail').scrollTop = 0;                              // a newly chosen category is read from the top
+    $('#dash-detail').innerHTML = h ? `<div class="dash-h"><h2>${esc(h.title)} in detail</h2><button type="button" class="btn sm" id="dash-back">← Overall department statistics</button></div>${dashDetail(h.id, a)}` +
+        (a.department && ['research', 'department'].includes(h.id) ? box('By academic year', columns(a.department.entries_by_year[h.id.toUpperCase()], CARD_COLOR[h.id])) : '')
+      : `<div class="dash-h"><h2>${a.department ? 'Overall department achievements' : 'Your classes at a glance'}</h2><span class="hint">Click a card above for its own statistics.</span></div>${dashOverall(a)}`;
     $('#dash-cards').querySelectorAll('.hl').forEach(b => { b.classList.toggle('on', b.dataset.h === st.pick); b.setAttribute('aria-pressed', b.dataset.h === st.pick); });
+    const back = $('#dash-back'); if (back) back.onclick = () => { st.pick = ''; drawDetail(); $('#dash-cards').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   };
   const draw = async () => {
     const qs = new URLSearchParams(); if (st.ay) qs.set('ay_id', st.ay); if (st.cls) qs.set('class_id', st.cls); if (st.prog) qs.set('programme', st.prog);
     a = await api('/api/master/analytics?' + qs);
     if (!$('#dash-out')) return;                                  // another page was opened while this was loading
-    if (!a.highlights.some(h => h.id === st.pick)) st.pick = a.highlights[0].id;
+    if (!a.highlights.some(h => h.id === st.pick)) st.pick = '';
     const narrowed = !!(st.cls || st.prog);
-    $('#dash-out').innerHTML = `
-      <div class="dash-split">
-        <div class="hl-grid" id="dash-cards">${a.highlights.map(h => dashCard(h, h.id === st.pick, narrowed && !['student', 'placement'].includes(h.id))).join('')}</div>
-        <section class="dash-side" id="dash-detail" aria-live="polite" tabindex="0"></section>
-      </div>`;
-    $('#dash-note').textContent = `Approved records, ${st.ay || 'all academic years'}. Click a card for its details.`;
+    $('#dash-out').innerHTML = `<div class="hl-grid" id="dash-cards">${a.highlights.map(h => dashCard(h, h.id === st.pick, narrowed && !['student', 'placement'].includes(h.id))).join('')}</div>
+      <section class="dash-stats" id="dash-detail" aria-live="polite" tabindex="-1"></section>`;
+    $('#dash-note').textContent = `Approved records, ${st.ay || 'all academic years'}. Click a card for its statistics; click it again to return.`;
     drawDetail();
     $('#dash-cards').onclick = e => {
       const b = e.target.closest('[data-h]'); if (!b) return;
-      st.pick = b.dataset.h; drawDetail();
-      if (matchMedia('(max-width: 1100px)').matches) $('#dash-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });   // there the details are below the cards
+      st.pick = st.pick === b.dataset.h ? '' : b.dataset.h; drawDetail();
+      if (st.pick) $('#dash-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
   };
   $('#view').innerHTML = `<div class="filters dash-bar"><h2>Department at a glance</h2><span class="hint" id="dash-note"></span><span class="spacer"></span>

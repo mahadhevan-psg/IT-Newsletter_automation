@@ -329,3 +329,79 @@ def test_lists_and_badges_per_role(world):
     assert client.get(f"/api/review/items/{other}", headers=sign_in("EMP005")).status_code == 403                          # strangers cannot read it
 
 
+
+
+# ---------------------------------------------------------------- 5. the person who entered it: edit and delete
+def _q(form_id, key):
+    return next(q["q"] for q in ingest.specs()["forms"][form_id]["questions"] if q.get("key") == key)
+
+
+def test_the_person_who_entered_it_can_edit_it_while_it_waits_for_approval(world):
+    stage("form_research", [research("Original title")])
+    faculty, other, hod = sign_in("EMP003"), sign_in("EMP005"), sign_in("EMP002")
+    iid = item_ids()[0]
+    perms = client.get(f"/api/review/items/{iid}", headers=faculty).json()["permissions"]
+    assert perms["own"] and perms["edit_own"] and perms["delete_own"] and not perms["decide"]
+    card = client.get("/api/review/items?scope=mine", headers=faculty).json()["items"][0]
+    assert card["can_edit_own"] and card["can_delete_own"]                                   # the list shows the buttons too
+
+    idx = _q("form_research", "indexing")
+    assert client.post(f"/api/review/items/{iid}/edit", json={"answers": [{idx: "UGC-CARE"}]}, headers=other).status_code == 403     # not theirs
+    assert client.post(f"/api/review/items/{iid}/edit", json={"answers": [{}]}, headers=faculty).status_code == 400                 # nothing changed
+    ok = client.post(f"/api/review/items/{iid}/edit", json={"answers": [{idx: "UGC-CARE"}]}, headers=faculty)
+    assert ok.status_code == 200 and ok.json() == {"status": "PENDING", "changes": 1}
+
+    assert client.get("/api/review/items?scope=review", headers=hod).json()["total"] == 1               # still waiting for the approver ...
+    detail = client.get(f"/api/review/items/{iid}", headers=hod).json()
+    assert [e["action"] for e in detail["timeline"]] == ["pulled", "edited"]                           # ... with the change on its history
+    assert client.post(f"/api/review/items/{iid}/approve", json={}, headers=hod).status_code == 200
+    assert live("SELECT indexing FROM research_outputs") == [("UGC-CARE",)]                            # the approver saw the edited version
+
+    # approved: part of the records now, so the author can neither change nor delete it
+    after = client.get(f"/api/review/items/{iid}", headers=faculty).json()["permissions"]
+    assert after["own"] and not after["edit_own"] and not after["delete_own"]
+    assert client.post(f"/api/review/items/{iid}/edit", json={"answers": [{idx: "Scopus"}]}, headers=faculty).status_code == 409
+    assert client.delete(f"/api/review/items/{iid}", headers=faculty).status_code == 409
+    assert live("SELECT COUNT(*) FROM form_submissions")[0][0] == 1
+
+
+def test_an_edit_that_leaves_a_blocking_problem_is_not_saved(world):
+    stage("form_research", [research("Keep this title")])
+    faculty = sign_in("EMP003")
+    iid = item_ids()[0]
+    r = client.post(f"/api/review/items/{iid}/edit", json={"answers": [{_q("form_research", "title"): ""}]}, headers=faculty)
+    assert r.status_code == 400
+    item = client.get(f"/api/review/items/{iid}", headers=faculty).json()
+    assert item["item"]["title"] == "Keep this title" and [e["action"] for e in item["timeline"]] == ["pulled"]       # nothing half-saved
+
+
+def test_the_person_who_entered_it_can_delete_it_until_it_is_approved(world):
+    stage("form_research", [research("Mistake"), research("Rejected one", _ts="2025-10-02 09:00:00"), research("Sent back", _ts="2025-10-03 09:00:00")])
+    faculty, other, hod = sign_in("EMP003"), sign_in("EMP005"), sign_in("EMP002")
+    pending, rejected, returned = item_ids()
+    client.post(f"/api/review/items/{rejected}/reject", json={}, headers=hod)
+    client.post(f"/api/review/items/{returned}/reject", json={"reason": "Check the venue", "send_to": "EMP005"}, headers=hod)
+
+    assert client.delete(f"/api/review/items/{pending}", headers=other).status_code == 403             # only its author
+    assert client.delete(f"/api/review/items/{pending}", headers=hod).status_code == 403               # not even the approver
+    # sent back to someone else: its author cannot edit it (the other person is correcting it) but can take it back
+    assert client.post(f"/api/review/items/{returned}/edit", json={"answers": [{_q("form_research", "indexing"): "X"}]}, headers=faculty).status_code == 409
+    for iid in (pending, rejected, returned):                                                          # waiting, rejected, sent back: all deletable
+        r = client.delete(f"/api/review/items/{iid}", headers=faculty)
+        assert r.status_code == 200 and r.json()["deleted"], iid
+        assert client.get(f"/api/review/items/{iid}", headers=hod).status_code == 404
+    assert client.get("/api/review/items?scope=mine", headers=faculty).json()["total"] == 0
+    assert client.get("/api/review/summary", headers=hod).json()["to_review"] == 0
+    assert client.get("/api/review/summary", headers=other).json()["returned_to_me"] == 0               # gone from the person it was sent to as well
+    with db() as c:                                                                                    # one audit line per deletion, saying who
+        rows = c.execute("SELECT actor, details FROM master_audit_log WHERE action = 'REVIEW_DELETE_OWN' ORDER BY log_id").fetchall()
+    assert [r["actor"] for r in rows] == ["EMP003"] * 3 and "Mistake" in rows[0]["details"]
+
+
+def test_placement_records_have_no_author_to_edit_or_delete_them(world):
+    stage(service.PLACEMENT, [plac_row(roll_no="21IT001", ay_id="2025-26", opt_status="Opted In", company="Acme", offer_type="FTE", package_lpa="7")])
+    iid = item_ids()[0]
+    for uid in ("EMP001", "EMP003", "EMP002"):
+        h = sign_in(uid)
+        assert client.delete(f"/api/review/items/{iid}", headers=h).status_code == 403, uid
+        assert client.post(f"/api/review/items/{iid}/edit", json={"answers": [{}]}, headers=h).status_code == 403, uid

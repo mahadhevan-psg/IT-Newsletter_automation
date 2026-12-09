@@ -55,6 +55,18 @@ def api_resubmit(item_id: int, payload: Dict[str, Any] = Body(default={}), user:
         return service.resubmit(conn, user, item_id, payload.get("answers"), payload.get("note"))
 
 
+@router.post("/api/review/items/{item_id}/edit")
+def api_edit_own(item_id: int, payload: Dict[str, Any] = Body(default={}), user: User = Depends(staff_user)):
+    with db() as conn:
+        return service.edit_own(conn, user, item_id, payload.get("answers"), payload.get("note"))
+
+
+@router.delete("/api/review/items/{item_id}")
+def api_delete_own(item_id: int, user: User = Depends(staff_user)):
+    with db() as conn:
+        return service.delete_own(conn, user, item_id)
+
+
 @router.post("/api/review/items/{item_id}/revoke")
 def api_revoke(item_id: int, user: User = Depends(staff_user)):
     with db() as conn:

@@ -206,6 +206,21 @@ def can_resubmit(user: User, it: Dict[str, Any]) -> bool:
     return it["status"] == "RETURNED" and it["kind"] == "FORM" and it["assigned_emp_id"] == user.id
 
 
+def is_own(user: User, it: Dict[str, Any]) -> bool:
+    """A form response this person entered themselves."""
+    return it["kind"] == "FORM" and it["submitter_emp_id"] is not None and it["submitter_emp_id"] == user.id
+
+
+def can_edit_own(user: User, it: Dict[str, Any]) -> bool:
+    """The person who entered it may change it while it is still waiting for approval (once approved it is part of the records)."""
+    return is_own(user, it) and it["status"] == "PENDING"
+
+
+def can_delete_own(user: User, it: Dict[str, Any]) -> bool:
+    """...and may take it back (delete it) until it is approved. An approved one is withdrawn by the Admin or HoD, not deleted by its author."""
+    return is_own(user, it) and it["status"] in ("PENDING", "RETURNED", "REJECTED")
+
+
 def can_view(conn, user: User, it: Dict[str, Any]) -> bool:
     return (bool(user.roles & {"ADMIN", "HOD"}) or can_decide(conn, user, it) or can_resubmit(user, it) or it["submitter_emp_id"] == user.id
             or (it["kind"] == "PLACEMENT" and it["class_id"] in user.class_ids and it["class_id"] is not None))
@@ -250,7 +265,8 @@ def _card(conn, user: User, d: Dict[str, Any], names: Dict[str, str]) -> Dict[st
         "item_id": d["item_id"], "kind": d["kind"], "form_id": d["form_id"], "label": LABELS.get(d["form_id"], d["form_id"]), "status": d["status"], "title": d["title"] or "(no title)",
         "category": d["category"], "event_date": d["event_date"], "submitter": names.get(d["submitter_emp_id"]) or d["submitter_email"], "roll_no": d["roll_no"], "ay_id": d["ay_id"],
         "assigned_to": names.get(d["assigned_emp_id"]), "assigned_emp_id": d["assigned_emp_id"], "reason": d["reason"], "decided_by": d["decided_by"], "decided_at": d["decided_at"],
-        "warnings": d["warnings"], "blockers": d["blockers"], "updated_at": d["updated_at"], "can_decide": can_decide(conn, user, d)}
+        "warnings": d["warnings"], "blockers": d["blockers"], "updated_at": d["updated_at"], "can_decide": can_decide(conn, user, d),
+        "can_edit_own": can_edit_own(user, d), "can_delete_own": can_delete_own(user, d)}
 
 
 def list_items(conn, user: User, scope: str, f: Dict[str, Any], limit: int = 100, offset: int = 0) -> Dict[str, Any]:
@@ -354,7 +370,8 @@ def get_item(conn, user: User, item_id: int) -> Dict[str, Any]:
     return {"item": card, "rows": _layout(it["form_id"], it["answers"], it["original"]), "people": pv.get("people", []), "summary": pv.get("summary", []),
             "warnings": pv["warnings"], "blockers": pv["blockers"], "timeline": timeline,
             "permissions": {"decide": can_decide(conn, user, it) and it["status"] in ("PENDING", "RETURNED"), "revoke": can_decide(conn, user, it) and it["status"] == "APPROVED",
-                            "reopen": can_decide(conn, user, it) and it["status"] == "REJECTED", "resubmit": can_resubmit(user, it), "can_return": it["kind"] == "FORM"},
+                            "reopen": can_decide(conn, user, it) and it["status"] == "REJECTED", "resubmit": can_resubmit(user, it), "can_return": it["kind"] == "FORM",
+                            "own": is_own(user, it), "edit_own": can_edit_own(user, it), "delete_own": can_delete_own(user, it)},
             "faculty": [{"emp_id": r["emp_id"], "full_name": r["full_name"]} for r in in_faculty_order(
                 conn.execute("SELECT emp_id, full_name, display_order FROM faculty WHERE emp_id != 'ADMIN'"))], "suggested_send_to": suggested,
             "student_name": (conn.execute("SELECT full_name FROM students WHERE roll_no = ?", (it["roll_no"],)).fetchone() or [None])[0] if it["roll_no"] else None}
@@ -512,6 +529,39 @@ def resubmit(conn, user: User, item_id: int, edits, note: Optional[str] = None) 
     event(conn, item_id, "resubmitted", user.id, note)
     audit(conn, user.id, "REVIEW_RESUBMIT", "staged_items", str(item_id), it["title"])
     return {"status": "PENDING", "changes": len(changes)}
+
+
+def edit_own(conn, user: User, item_id: int, edits, note: Optional[str] = None) -> Dict[str, Any]:
+    """The faculty member who entered a response changes it while it waits for approval. It stays in the approver's queue."""
+    it = _load(conn, item_id)
+    if not is_own(user, it):
+        raise HTTPException(403, "You can only change what you entered yourself")
+    if it["status"] != "PENDING":
+        raise HTTPException(409, "Only an entry that is still waiting for approval can be changed here"
+                                 + (" (it was sent back: correct it and resubmit it)" if it["status"] == "RETURNED" else ""))
+    rows, changes = _apply_edits(it["form_id"], it["answers"], _clean_edits(edits))
+    if not changes:
+        raise HTTPException(400, "Nothing was changed")
+    _save_answers(conn, it, rows)
+    event(conn, item_id, "edited", user.id, (note or "").strip() or None, changes)
+    pv = _refresh_flags(conn, it, rows)
+    if pv["blockers"]:
+        raise HTTPException(400, "Please fix this first: " + "; ".join(pv["blockers"]))
+    audit(conn, user.id, "REVIEW_EDIT_OWN", "staged_items", str(item_id), it["title"])
+    return {"status": "PENDING", "changes": len(changes)}
+
+
+def delete_own(conn, user: User, item_id: int) -> Dict[str, Any]:
+    """The person who entered a response takes it back. Nothing live is touched: only responses that were never approved can be deleted
+    (its history goes with it; the audit log keeps a line saying who deleted what)."""
+    it = _load(conn, item_id)
+    if not is_own(user, it):
+        raise HTTPException(403, "You can only delete what you entered yourself")
+    if it["status"] == "APPROVED":
+        raise HTTPException(409, "This was approved, so it is part of the department's records. Ask the Admin or HoD to withdraw it")
+    conn.execute("DELETE FROM staged_items WHERE item_id = ?", (item_id,))                       # review_events go with it (ON DELETE CASCADE)
+    audit(conn, user.id, "REVIEW_DELETE_OWN", "staged_items", str(item_id), f"{it['title']} ({it['status'].lower()})")
+    return {"deleted": True, "title": it["title"]}
 
 
 def revoke(conn, user: User, item_id: int) -> Dict[str, Any]:

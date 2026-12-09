@@ -76,15 +76,37 @@
     const fs = E.form.fields, main = fs.filter(isMain), more = fs.filter(f => !isMain(f));
     $('#en-composer').innerHTML = `<div class="en-comp"><div class="card en-card">
         <div class="card-head"><h3>${esc(E.category)}</h3><button class="btn sm" id="en-close">Close</button></div>
+        ${canLookup() ? `<div class="en-lk"><b>Fill from DOI</b><span class="muted"> Paste a DOI (a book's ISBN or a journal's ISSN also work, or type the title) and we fill what we can. You check and correct everything before submitting.</span>
+          <div class="en-lk-row"><input class="input" id="en-lk-q" placeholder="DOI, ISBN, ISSN or the title, e.g. 10.1016/j.eswa.2020.113338" autocomplete="off"><button type="button" class="btn" id="en-lk-go">Fill</button></div><div id="en-lk-out"></div></div>` : ''}
         <div class="en-fields">${main.map(f => fieldHtml(f)).join('')}</div>
         ${more.length ? `<details class="en-more"><summary>More details <span class="muted">(${more.length} optional)</span></summary><div class="en-fields">${more.map(f => fieldHtml(f)).join('')}</div></details>` : ''}
         <div class="en-actions"><button class="btn" id="en-save">Save draft</button><button class="btn primary large" id="en-submit">Submit for approval</button><span class="muted" id="en-saved"></span></div></div></div>`;
     $('#en-composer').querySelectorAll('.en-f input:not([type=checkbox]):not([type=file]), .en-chips + input').forEach(i => i.classList.add('input'));
     for (const f of fs) { if (f.type === 'photo') drawThumbs(f.fid); if (f.type === 'file') drawDoc(f.fid); if (f.type === 'roster_roll') checkRolls(f.fid); }
     wire();
+    if (canLookup()) { $('#en-lk-go').onclick = go(() => runLookup()); $('#en-lk-q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); runLookup(); } }; }
     $('#en-close').onclick = () => { $('#en-composer').innerHTML = ''; E.form = null; drawTiles($('#en-q').value); };
     $('#en-save').onclick = go(async () => { await saveDraft(); toast('Draft saved'); });
     $('#en-submit').onclick = go(submit);
+  }
+
+  const canLookup = () => !!(E.form && E.form.lookup);
+  async function runLookup(text) {
+    const q = (text || $('#en-lk-q').value).trim(), out = $('#en-lk-out'); if (!q) return;
+    out.innerHTML = '<span class="muted">Looking it up…</span>';
+    let r; try { r = await api(`/api/entry/lookup?form_id=${encodeURIComponent(E.formId)}&category=${encodeURIComponent(E.category)}&q=${encodeURIComponent(q)}`); }
+    catch (e) { out.innerHTML = `<span class="en-lk-bad">${esc(e.message)}</span>`; return; }
+    if (r.kind === 'candidates') {
+      out.innerHTML = r.candidates.length ? '<div class="muted">Is it one of these?</div>' + r.candidates.map(c => `<button type="button" class="en-hit" data-lkdoi="${esc(c.doi)}"><b>${esc(c.title)}</b> <span class="muted">${esc(c.container)}${c.year ? ' · ' + c.year : ''} · ${esc(c.authors.slice(0, 3).join(', '))}${c.authors.length > 3 ? ' …' : ''}</span></button>`).join('') : '<span class="muted">Nothing matched. Try the DOI, or fill the form in by hand.</span>';
+      out.onclick = go(e => { const b = e.target.closest('[data-lkdoi]'); if (b) return runLookup(b.dataset.lkdoi); }); return;
+    }
+    const filled = [], kept = [];
+    for (const [fid, v] of Object.entries(r.fill)) { const cur = E.values[fid]; if (cur === undefined || cur === '') { E.values[fid] = v; filled.push(fid); } else if (cur !== v) kept.push(r.labels[fid] || fid); }
+    autosave(); const keepText = $('#en-lk-q').value; drawComposer();
+    $('#en-lk-q').value = keepText;
+    for (const fid of filled) { const el = document.querySelector(`.en-f[data-fid="${CSS.escape(fid)}"]`); if (el) { el.classList.add('auto'); el.querySelector('.en-l')?.insertAdjacentHTML('beforeend', ' <i class="en-auto">filled automatically</i>'); } }
+    const fuzzy = r.people.filter(p => p.ambiguous).map(p => p.name), ours = r.people.filter(p => p.as).length;
+    $('#en-lk-out').innerHTML = `<div class="en-lk-ok"><b>${esc(r.summary.title)}</b><br>Filled ${filled.length} field${filled.length === 1 ? '' : 's'}${ours ? `, ${ours} author${ours === 1 ? '' : 's'} matched to our department` : ''}. Please check each one — the indexing, quartile, impact factor and the paper itself still need you.${kept.length ? `<br><span class="muted">Left as you typed it: ${esc(kept.join(', '))}.</span>` : ''}${fuzzy.length ? `<br><span class="muted">Several people could be ${esc(fuzzy.join(', '))}; they are listed as outside authors. Fix the co-author list if needed.</span>` : ''}</div>`;
   }
 
   function setValue(fid, v) { E.values[fid] = v; autosave(); }
@@ -93,7 +115,7 @@
     box.oninput = e => {
       const t = e.target, fid = t.dataset.f; if (!fid) return;
       if (t.type === 'checkbox') return setValue(fid, t.checked ? 'yes' : '');
-      setValue(fid, t.value); t.closest('.en-f')?.classList.remove('bad');
+      setValue(fid, t.value); t.closest('.en-f')?.classList.remove('bad', 'auto');
       if (t.dataset.roll) checkRolls(fid); if (t.dataset.pick) suggestFaculty(t);
     };
     box.onchange = e => { const t = e.target; if (t.dataset.doc) uploadDoc(t.dataset.doc, t.files[0]).then(() => { t.value = ''; }); else if (t.dataset.photo) uploadPhotos(t.dataset.photo, t.files).then(() => { t.value = ''; }); else if (t.tagName === 'SELECT' && t.dataset.f) setValue(t.dataset.f, t.value); };

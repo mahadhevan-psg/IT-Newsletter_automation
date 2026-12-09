@@ -29,6 +29,15 @@ def api_people(kind: str, q: str = "", user: User = Depends(staff_user)):
         return entry.find_faculty(conn, q) if kind == "faculty" else entry.find_students(conn, q)
 
 
+@router.get("/api/entry/lookup")
+def api_lookup(form_id: str, category: str, q: str, user: User = Depends(staff_user)):
+    """Suggest the fields of a publication from its DOI (or title / ISBN). Nothing is saved; the person checks it first."""
+    from backend.master import lookup
+    fields = entry.form_for(form_id, category)["fields"]
+    with db() as conn:
+        return lookup.lookup(conn, user.id, q, fields)
+
+
 @router.get("/api/entry/rolls")
 def api_rolls(text: str = "", user: User = Depends(staff_user)):
     with db() as conn:

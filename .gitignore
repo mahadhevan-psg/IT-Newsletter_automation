@@ -25,17 +25,4 @@ google-key*.json
 database/master_system.db*
 database/INITIAL_ADMIN_PASSWORD.txt
 database/.master_secret
-
-# LIVE DATA, written by the running application. It is not in Git, so updating the code can never replace it (backup.bat backs it up).
-database/*.db
-database/*.db-*
-config/form_mappings.json
-config/section_categories.json
-config/section_layouts.json
-config/front_matter.json
-output/*
-!output/demo_images/
-# the copy update.bat keeps of the server's data
-data_keep/
-# kept from master, so that merging does not clash
 git_sync.bat

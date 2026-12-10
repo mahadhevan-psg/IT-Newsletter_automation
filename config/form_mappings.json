@@ -13,7 +13,9 @@
         "Consultancy Projects": "cat_consultancy",
         "Patents & Intellectual Property Rights (IPR)": "cat_patents",
         "Key Research Innovations & Technical Accomplishments": "cat_innovations",
-        "Research Seminar": "cat_research_research_seminar"
+        "Research Seminar": "cat_research_research_seminar",
+        "PhD Completion/Supervision": "cat_research_phd_completion_supervision",
+        "PhD Guided": "cat_research_phd_completion_supervision"
       },
       "field_mappings": {
         "Timestamp": "submission_timestamp",
@@ -61,7 +63,10 @@
         "Title / Topic of the Research Seminar": "title",
         "Date of the Seminar": "event_date",
         "Upload Seminar Invitation / Circular": "evidence_url",
-        "Supporting Photographs": "photo_url"
+        "Supporting Photographs": "photo_url",
+        "Title of the Thesis": "title",
+        "Co-Supervisor(s) (if any)": "author_or_person",
+        "Upload PhD Certificate / Provisional Certificate / Viva Voce Report": "evidence_url"
       },
       "column_metadata": {
         "Timestamp": {
@@ -311,7 +316,8 @@
           "required": false,
           "description": "",
           "categories": [
-            "Conference Publications"
+            "Conference Publications",
+            "PhD Completion/Supervision"
           ]
         },
         "Title of the Book / Edited Volume / Book Chapter": {
@@ -845,6 +851,7 @@
           "required": true,
           "description": "",
           "categories": [
+            "PhD Completion/Supervision",
             "Research Seminar"
           ]
         },
@@ -881,6 +888,7 @@
           "required": true,
           "description": "",
           "categories": [
+            "PhD Completion/Supervision",
             "Research Seminar"
           ]
         },
@@ -918,6 +926,123 @@
           "description": "",
           "categories": [
             "Research Seminar"
+          ]
+        },
+        "Title of the Thesis": {
+          "canonical_tag": "title",
+          "type": "text",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completion/Supervision"
+          ]
+        },
+        "Your Role": {
+          "canonical_tag": "custom",
+          "type": "select",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completion/Supervision"
+          ]
+        },
+        "Co-Supervisor(s) (if any)": {
+          "canonical_tag": "author_or_person",
+          "type": "textarea",
+          "required": false,
+          "description": "One person per line; use EXT for someone outside the department",
+          "categories": [
+            "PhD Completion/Supervision"
+          ]
+        },
+        "University / Degree-Awarding Institution": {
+          "canonical_tag": "custom",
+          "type": "text",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completion/Supervision"
+          ]
+        },
+        "Type of PhD": {
+          "canonical_tag": "custom",
+          "type": "select",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completion/Supervision"
+          ]
+        },
+        "Date of Registration": {
+          "canonical_tag": "custom",
+          "type": "date",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completion/Supervision"
+          ]
+        },
+        "Date of Viva Voce": {
+          "canonical_tag": "custom",
+          "type": "date",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completion/Supervision"
+          ]
+        },
+        "Source of Support / Fellowship": {
+          "canonical_tag": "custom",
+          "type": "select",
+          "required": false,
+          "description": "",
+          "categories": [
+            "PhD Completion/Supervision"
+          ]
+        },
+        "Publications / Patents from the Thesis": {
+          "canonical_tag": "custom",
+          "type": "textarea",
+          "required": false,
+          "description": "Titles or DOIs, one per line",
+          "categories": [
+            "PhD Completion/Supervision"
+          ]
+        },
+        "Current Position of the Scholar": {
+          "canonical_tag": "custom",
+          "type": "text",
+          "required": false,
+          "description": "For example: Assistant Professor, XYZ College",
+          "categories": [
+            "PhD Completion/Supervision"
+          ]
+        },
+        "Link to the Thesis": {
+          "canonical_tag": "custom",
+          "type": "url",
+          "required": false,
+          "description": "Shodhganga or the university repository",
+          "categories": [
+            "PhD Completion/Supervision"
+          ]
+        },
+        "Upload PhD Certificate / Provisional Certificate / Viva Voce Report": {
+          "canonical_tag": "evidence_url",
+          "type": "url",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completion/Supervision"
+          ]
+        },
+        "Viva-Voce Photos": {
+          "canonical_tag": "custom",
+          "type": "image",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completion/Supervision"
           ]
         }
       },

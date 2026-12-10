@@ -1,5 +1,5 @@
 {
- "version": "3.6",
+ "version": "3.7",
  "forms": {
   "form_research": {
    "form_type": "RESEARCH",
@@ -15,7 +15,9 @@
     "Consultancy Projects",
     "Patents & Intellectual Property Rights (IPR)",
     "Key Research Innovations & Technical Accomplishments",
-    "Research Seminar"
+    "Research Seminar",
+    "PhD Guided",
+    "PhD Completed"
    ],
    "category_config": {
     "Journal Publications": {
@@ -67,6 +69,14 @@
     "Research Seminar": {
      "description": "Enter details about the research seminars hosted by the department.",
      "keywords": "seminar scholar phd"
+    },
+    "PhD Guided": {
+     "description": "Guided a research scholar to complete PhD.",
+     "keywords": "phd guide supervisor scholar doctoral guided"
+    },
+    "PhD Completed": {
+     "description": "Completed own PhD.",
+     "keywords": "phd doctorate completed doctoral degree"
     }
    },
    "questions": [
@@ -93,7 +103,9 @@
       "Consultancy Projects",
       "Patents & Intellectual Property Rights (IPR)",
       "Key Research Innovations & Technical Accomplishments",
-      "Research Seminar"
+      "Research Seminar",
+      "PhD Guided",
+      "PhD Completed"
      ]
     },
     {
@@ -404,7 +416,9 @@
      "key": "x_remarks",
      "zone": "block",
      "cats": [
-      "Conference Publications"
+      "Conference Publications",
+      "PhD Guided",
+      "PhD Completed"
      ]
     },
     {
@@ -1110,7 +1124,8 @@
      "key": "x_scholar",
      "zone": "block",
      "cats": [
-      "Research Seminar"
+      "Research Seminar",
+      "PhD Guided"
      ]
     },
     {
@@ -1152,7 +1167,9 @@
      "key": "x_research_domain",
      "zone": "block",
      "cats": [
-      "Research Seminar"
+      "Research Seminar",
+      "PhD Guided",
+      "PhD Completed"
      ]
     },
     {
@@ -1195,6 +1212,204 @@
      "zone": "block",
      "cats": [
       "Research Seminar"
+     ]
+    },
+    {
+     "q": "Title of the Thesis",
+     "type": "text",
+     "req": true,
+     "key": "title",
+     "nl": "title",
+     "zone": "block",
+     "cats": [
+      "PhD Guided",
+      "PhD Completed"
+     ]
+    },
+    {
+     "q": "Your Role",
+     "type": "choice",
+     "req": true,
+     "key": "x_phd_role",
+     "choices": [
+      "Supervisor",
+      "Joint Supervisor / Co-Supervisor"
+     ],
+     "zone": "block",
+     "cats": [
+      "PhD Guided"
+     ]
+    },
+    {
+     "q": "Name of Your Supervisor(s)",
+     "type": "text",
+     "req": true,
+     "key": "x_phd_supervisors",
+     "zone": "block",
+     "cats": [
+      "PhD Completed"
+     ]
+    },
+    {
+     "q": "Supervisor's Institution",
+     "type": "text",
+     "req": false,
+     "key": "x_phd_supervisor_institution",
+     "zone": "block",
+     "cats": [
+      "PhD Completed"
+     ]
+    },
+    {
+     "q": "Co-Supervisor(s) (if any)",
+     "type": "roster_any",
+     "req": false,
+     "key": "_contributors",
+     "nl": "author_or_person",
+     "help": "One person per line; use EXT for someone outside the department",
+     "zone": "block",
+     "cats": [
+      "PhD Guided"
+     ]
+    },
+    {
+     "q": "University / Degree-Awarding Institution",
+     "type": "text",
+     "req": true,
+     "key": "x_phd_university",
+     "zone": "block",
+     "cats": [
+      "PhD Guided",
+      "PhD Completed"
+     ]
+    },
+    {
+     "q": "Type of PhD",
+     "type": "choice",
+     "req": true,
+     "key": "x_phd_type",
+     "choices": [
+      "Full-Time",
+      "Part-Time (Internal)",
+      "Part-Time (External)"
+     ],
+     "zone": "block",
+     "cats": [
+      "PhD Guided",
+      "PhD Completed"
+     ]
+    },
+    {
+     "q": "Date of Registration",
+     "type": "date",
+     "req": true,
+     "key": "x_phd_registration_date",
+     "zone": "block",
+     "cats": [
+      "PhD Guided",
+      "PhD Completed"
+     ]
+    },
+    {
+     "q": "Date of Viva Voce",
+     "type": "date",
+     "req": true,
+     "key": "x_phd_viva_date",
+     "zone": "block",
+     "cats": [
+      "PhD Guided",
+      "PhD Completed"
+     ]
+    },
+    {
+     "q": "Date of Award of PhD",
+     "type": "date",
+     "req": true,
+     "key": "output_date",
+     "nl": "event_date",
+     "help": "The date on the degree or notification",
+     "zone": "block",
+     "cats": [
+      "PhD Guided",
+      "PhD Completed"
+     ]
+    },
+    {
+     "q": "Source of Support / Fellowship",
+     "type": "list",
+     "req": false,
+     "key": "x_phd_support",
+     "choices": [
+      "None / Self-financed",
+      "Institutional Fellowship",
+      "UGC / CSIR / DST Fellowship",
+      "Other Government Scheme",
+      "Industry Sponsored",
+      "Other"
+     ],
+     "zone": "block",
+     "cats": [
+      "PhD Guided",
+      "PhD Completed"
+     ]
+    },
+    {
+     "q": "Publications / Patents from the Thesis",
+     "type": "para",
+     "req": false,
+     "key": "x_phd_publications",
+     "help": "Titles or DOIs, one per line",
+     "zone": "block",
+     "cats": [
+      "PhD Guided",
+      "PhD Completed"
+     ]
+    },
+    {
+     "q": "Current Position of the Scholar",
+     "type": "text",
+     "req": false,
+     "key": "x_scholar_position",
+     "help": "For example: Assistant Professor, XYZ College",
+     "zone": "block",
+     "cats": [
+      "PhD Guided"
+     ]
+    },
+    {
+     "q": "Link to the Thesis",
+     "type": "url",
+     "req": false,
+     "key": "x_thesis_url",
+     "help": "Shodhganga or the university repository",
+     "zone": "block",
+     "cats": [
+      "PhD Guided",
+      "PhD Completed"
+     ]
+    },
+    {
+     "q": "Upload PhD Certificate / Provisional Certificate / Viva Voce Report",
+     "type": "file",
+     "req": true,
+     "key": "evidence_url",
+     "nl": "evidence_url",
+     "zone": "block",
+     "cats": [
+      "PhD Guided",
+      "PhD Completed"
+     ]
+    },
+    {
+     "q": "Photo",
+     "type": "url",
+     "req": false,
+     "key": "media_url",
+     "nl": "photo_url",
+     "zone": "block",
+     "cats": [
+      "PhD Guided",
+      "PhD Completed"
      ]
     },
     {

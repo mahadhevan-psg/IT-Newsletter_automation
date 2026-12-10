@@ -13,7 +13,9 @@
         "Consultancy Projects": "cat_consultancy",
         "Patents & Intellectual Property Rights (IPR)": "cat_patents",
         "Key Research Innovations & Technical Accomplishments": "cat_innovations",
-        "Research Seminar": "cat_research_research_seminar"
+        "Research Seminar": "cat_research_research_seminar",
+        "PhD Guided": "cat_research_phd_guided",
+        "PhD Completed": "cat_research_phd_completed"
       },
       "field_mappings": {
         "Timestamp": "submission_timestamp",
@@ -61,7 +63,12 @@
         "Title / Topic of the Research Seminar": "title",
         "Date of the Seminar": "event_date",
         "Upload Seminar Invitation / Circular": "evidence_url",
-        "Supporting Photographs": "photo_url"
+        "Supporting Photographs": "photo_url",
+        "Title of the Thesis": "title",
+        "Co-Supervisor(s) (if any)": "author_or_person",
+        "Date of Award of PhD": "event_date",
+        "Upload PhD Certificate / Provisional Certificate / Viva Voce Report": "evidence_url",
+        "Photo": "photo_url"
       },
       "column_metadata": {
         "Timestamp": {
@@ -311,7 +318,9 @@
           "required": false,
           "description": "",
           "categories": [
-            "Conference Publications"
+            "Conference Publications",
+            "PhD Completed",
+            "PhD Guided"
           ]
         },
         "Title of the Book / Edited Volume / Book Chapter": {
@@ -845,6 +854,7 @@
           "required": true,
           "description": "",
           "categories": [
+            "PhD Guided",
             "Research Seminar"
           ]
         },
@@ -881,6 +891,8 @@
           "required": true,
           "description": "",
           "categories": [
+            "PhD Completed",
+            "PhD Guided",
             "Research Seminar"
           ]
         },
@@ -918,6 +930,161 @@
           "description": "",
           "categories": [
             "Research Seminar"
+          ]
+        },
+        "Title of the Thesis": {
+          "canonical_tag": "title",
+          "type": "text",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completed",
+            "PhD Guided"
+          ]
+        },
+        "Your Role": {
+          "canonical_tag": "custom",
+          "type": "select",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Guided"
+          ]
+        },
+        "Name of Your Supervisor(s)": {
+          "canonical_tag": "custom",
+          "type": "text",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completed"
+          ]
+        },
+        "Supervisor's Institution": {
+          "canonical_tag": "custom",
+          "type": "text",
+          "required": false,
+          "description": "",
+          "categories": [
+            "PhD Completed"
+          ]
+        },
+        "Co-Supervisor(s) (if any)": {
+          "canonical_tag": "author_or_person",
+          "type": "textarea",
+          "required": false,
+          "description": "One person per line; use EXT for someone outside the department",
+          "categories": [
+            "PhD Guided"
+          ]
+        },
+        "University / Degree-Awarding Institution": {
+          "canonical_tag": "custom",
+          "type": "text",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completed",
+            "PhD Guided"
+          ]
+        },
+        "Type of PhD": {
+          "canonical_tag": "custom",
+          "type": "select",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completed",
+            "PhD Guided"
+          ]
+        },
+        "Date of Registration": {
+          "canonical_tag": "custom",
+          "type": "date",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completed",
+            "PhD Guided"
+          ]
+        },
+        "Date of Viva Voce": {
+          "canonical_tag": "custom",
+          "type": "date",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completed",
+            "PhD Guided"
+          ]
+        },
+        "Date of Award of PhD": {
+          "canonical_tag": "event_date",
+          "type": "date",
+          "required": true,
+          "description": "The date on the degree or notification",
+          "categories": [
+            "PhD Completed",
+            "PhD Guided"
+          ]
+        },
+        "Source of Support / Fellowship": {
+          "canonical_tag": "custom",
+          "type": "select",
+          "required": false,
+          "description": "",
+          "categories": [
+            "PhD Completed",
+            "PhD Guided"
+          ]
+        },
+        "Publications / Patents from the Thesis": {
+          "canonical_tag": "custom",
+          "type": "textarea",
+          "required": false,
+          "description": "Titles or DOIs, one per line",
+          "categories": [
+            "PhD Completed",
+            "PhD Guided"
+          ]
+        },
+        "Current Position of the Scholar": {
+          "canonical_tag": "custom",
+          "type": "text",
+          "required": false,
+          "description": "For example: Assistant Professor, XYZ College",
+          "categories": [
+            "PhD Guided"
+          ]
+        },
+        "Link to the Thesis": {
+          "canonical_tag": "custom",
+          "type": "url",
+          "required": false,
+          "description": "Shodhganga or the university repository",
+          "categories": [
+            "PhD Completed",
+            "PhD Guided"
+          ]
+        },
+        "Upload PhD Certificate / Provisional Certificate / Viva Voce Report": {
+          "canonical_tag": "evidence_url",
+          "type": "url",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completed",
+            "PhD Guided"
+          ]
+        },
+        "Photo": {
+          "canonical_tag": "photo_url",
+          "type": "image",
+          "required": false,
+          "description": "",
+          "categories": [
+            "PhD Completed",
+            "PhD Guided"
           ]
         }
       },

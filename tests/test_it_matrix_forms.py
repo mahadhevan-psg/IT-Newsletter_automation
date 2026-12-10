@@ -74,10 +74,10 @@ def test_the_cards_are_titled_and_described_like_the_form_sections(world):
     cat = entry.catalog(None)
     assert [f["title"] for f in cat] == ["Research Contributions & Innovations", "Faculty Participation and Achievements", "Department Milestones & Achievements",
                                          "Industry, Alumni & Outreach", "Student Participation and Achievements"]
-    assert [len(f["categories"]) for f in cat] == [8, 6, 8, 5, 15]
+    assert [len(f["categories"]) for f in cat] == [10, 6, 8, 5, 15]
     journal = cat[0]["categories"][0]
     assert journal["name"] == "Journal Publications" and journal["description"] == "Enter the details of research articles published in national and international journals."
-    assert "Research Seminar" in [c["name"] for c in cat[0]["categories"]]
+    assert {"Research Seminar", "PhD Guided", "PhD Completed"} <= {c["name"] for c in cat[0]["categories"]}
     assert [c["name"] for c in cat[1]["categories"]][3] == "Resource Person / Session Chair Roles" and [c["name"] for c in cat[3]["categories"]][2] == "MoUs Signed & Industrial Collaborations"
 
 
@@ -103,8 +103,8 @@ def test_every_card_can_be_filled_submitted_and_approved(world):
                 service.approve(c, admin, sent["item_id"])
             count += 1
     with db() as c:
-        assert c.execute("SELECT COUNT(*) FROM form_submissions").fetchone()[0] == count == 42
-        assert c.execute("SELECT COUNT(*) FROM research_contributors WHERE emp_id = 'EMP001'").fetchone()[0] == 8       # the person who entered it is an author
+        assert c.execute("SELECT COUNT(*) FROM form_submissions").fetchone()[0] == count == 44
+        assert c.execute("SELECT COUNT(*) FROM research_contributors WHERE emp_id = 'EMP001'").fetchone()[0] == 10      # the person who entered it is an author
         assert {r[0] for r in c.execute("SELECT designation_at_time FROM faculty_achievements")} == {"Professor"}         # filled from their record
         assert c.execute("SELECT COUNT(*) FROM student_achievement_participants WHERE is_lead = 1").fetchone()[0] == 15   # the first roll number leads
         assert {r[0] for r in c.execute("SELECT is_team FROM student_achievements")} == {1}
@@ -382,3 +382,24 @@ def test_the_studios_own_form_setup_and_hand_typed_entries_are_gone(world):
     page = client.get("/newsletter/").text
     assert 'data-tab="forms"' not in page and 'data-tab="overview"' not in page and "Add manually" not in page and "Sync from master database" not in page
     assert all(f'data-tab="{t}"' in page for t in ("responses", "front", "layout", "publish"))
+
+
+def test_the_two_phd_categories_ask_what_they_should_and_are_recorded_as_research(world):
+    guided = {f["q"]: f for f in entry.form_for("form_research", "PhD Guided")["fields"]}
+    done = {f["q"]: f for f in entry.form_for("form_research", "PhD Completed")["fields"]}
+    assert {"Research Scholar ID and Name", "Your Role", "Co-Supervisor(s) (if any)", "Current Position of the Scholar"} <= set(guided)
+    assert {"Name of Your Supervisor(s)", "Supervisor's Institution"} <= set(done)
+    assert not {"Your Role", "Research Scholar ID and Name"} & set(done) and "Name of Your Supervisor(s)" not in guided
+    shared = {"Title of the Thesis", "Date of Award of PhD", "Date of Viva Voce", "Date of Registration", "University / Degree-Awarding Institution", "Type of PhD"}
+    assert shared <= set(guided) and shared <= set(done)
+    assert guided["Your Role"]["choices"] == ["Supervisor", "Joint Supervisor / Co-Supervisor"] and guided["Date of Award of PhD"]["req"]
+    me = user()
+    for category in ("PhD Guided", "PhD Completed"):
+        _, values = filled("form_research", category)
+        with db() as c:
+            sent = entry.submit(c, me, "form_research", category, values)
+            admin = load_user(c, "ADMIN", "STAFF")
+            service.approve(c, admin, sent["item_id"])
+    with db() as c:
+        rows = c.execute("SELECT category, title, event_date FROM form_submissions WHERE category LIKE 'PhD %' ORDER BY category").fetchall()
+        assert [r["category"] for r in rows] == ["PhD Completed", "PhD Guided"] and all(r["title"] and r["event_date"] == "2026-09-01" for r in rows)

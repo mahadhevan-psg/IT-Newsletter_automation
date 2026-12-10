@@ -957,7 +957,6 @@
         "Date of Completion": "event_date",
         "Conducting Body / Organizing Institution / Host Organization": "organization_or_venue",
         "How has this certification contributed to professional development or skill enhancement?": "description",
-        "Upload Completion Certificate": "evidence_url",
         "Title of the Keynote Address / Expert Lecture": "title",
         "Organizing Institution / Host Organization": "organization_or_venue",
         "Date of the Lecture": "event_date",
@@ -1190,9 +1189,9 @@
           ]
         },
         "Upload Completion Certificate": {
-          "canonical_tag": "evidence_url",
+          "canonical_tag": "custom",
           "type": "url",
-          "required": false,
+          "required": true,
           "description": "",
           "categories": [
             "Certifications & Upskilling Completed"
@@ -1493,7 +1492,7 @@
         "Upload Participation / Completion Certificate": {
           "canonical_tag": "custom",
           "type": "url",
-          "required": false,
+          "required": true,
           "description": "",
           "categories": [
             "FDP / Workshops Attended"

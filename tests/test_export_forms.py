@@ -56,3 +56,35 @@ def test_an_edit_made_on_a_site_is_written_back_into_the_shipped_files(world_mat
     sections = json.loads((defaults / "section_categories.json").read_text(encoding="utf-8"))
     assert "Patent Licensed" in json.dumps(sections) and "Patent Licensed" in (defaults / "form_mappings.json").read_text(encoding="utf-8")
     assert import_forms.next_version("3.7") == "3.8" and import_forms.next_version("9.9") == "9.10"
+
+
+def test_the_admin_can_import_a_file_after_seeing_what_changes(world_matrix):
+    with db() as c:                                        # "the other site": a new category, exported; then this site goes back
+        before = D.current_specs_from(c)["forms"]["form_research"]["categories"]
+        version = c.execute("SELECT version FROM form_definitions WHERE form_id = 'form_research' AND status = 'published'").fetchone()[0]
+        D.apply_op(c, "form_research", "add_category", {"name": "Patent Licensed", "section_id": "sec_research"}, "ADMIN")
+        D.publish(c, "form_research", "ADMIN")
+        doc = D.export_all(c)
+        D.restore(c, "form_research", version, "ADMIN")
+        D.publish(c, "form_research", "ADMIN")
+        from backend.master.auth import set_staff_password
+        set_staff_password(c, "ADMIN", "Matrix-Pass-1")
+        set_staff_password(c, "EMP001", "Matrix-Pass-1")
+    token_of = lambda who: {"Authorization": "Bearer " + client.post("/api/auth/login", json={"id": who, "password": "Matrix-Pass-1"}).json()["token"]}
+    admin = token_of("ADMIN")
+    send = lambda body, h=admin: client.post("/api/defs/import", json=body, headers=h)
+    assert send({"doc": doc, "apply": True}, token_of("EMP001")).status_code == 403
+    assert send({"doc": {"hello": 1}}).status_code == 400
+    assert send({"doc": {**doc, "forms": {"form_research": {"title": "x"}}}}).status_code == 400
+    categories = lambda: D.current_specs()["forms"]["form_research"]["categories"]
+    preview = send({"doc": doc}).json()
+    assert [c["form_id"] for c in preview["changes"]] == ["form_research"] and preview["changes"][0]["new_categories"] == ["Patent Licensed"]
+    assert categories() == before                                                          # looking changes nothing
+    with db() as c:
+        D.get_draft(c, "form_research", "ADMIN")
+    assert send({"doc": doc, "apply": True}).status_code == 400 and categories() == before   # unpublished work here is not run over
+    with db() as c:
+        D.discard_draft(c, "form_research", "ADMIN")
+    assert send({"doc": doc, "apply": True}).status_code == 200
+    assert categories() == before + ["Patent Licensed"]
+    assert send({"doc": doc}).json()["changes"] == []

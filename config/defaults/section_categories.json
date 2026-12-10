@@ -41,12 +41,8 @@
           "name": "Research Seminar"
         },
         {
-          "category_id": "cat_research_phd_guided",
-          "name": "PhD Guided"
-        },
-        {
-          "category_id": "cat_research_phd_completed",
-          "name": "PhD Completed"
+          "category_id": "cat_research_phd_completion_supervision",
+          "name": "PhD Completion/Supervision"
         }
       ]
     },

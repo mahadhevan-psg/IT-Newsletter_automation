@@ -1,4 +1,4 @@
-"""
+r"""
 Bring the form definitions of a running site into this repository.
 
   1. On the site: Software customization -> "Export forms" (Admin). It downloads it-matrix-forms-<date>.json.
@@ -55,9 +55,10 @@ def describe(old, new):
         was = old["forms"].get(fid, {})
         added = [c for c in spec["categories"] if c not in was.get("categories", [])]
         gone = [c for c in was.get("categories", []) if c not in spec["categories"]]
-        qa = {(q.get("fid") or q["q"]) for q in spec["questions"]}
-        qb = {(q.get("fid") or q["q"]) for q in was.get("questions", [])}
-        if added or gone or qa != qb or spec != was:
+        ident = lambda q: (q["q"], q.get("key"), tuple(q.get("cats") or []))          # ids differ between the export and the shipped file; what a question asks does not
+        qa = {ident(q) for q in spec["questions"]}
+        qb = {ident(q) for q in was.get("questions", [])}
+        if added or gone or qa != qb:
             lines.append(f"  {spec['title']}: {len(spec['categories'])} categories"
                          + (f", new: {', '.join(added)}" if added else "") + (f", removed: {', '.join(gone)}" if gone else "")
                          + f", {len(qa - qb)} fields added, {len(qb - qa)} gone")
@@ -80,6 +81,7 @@ def main(argv=None):
             sys.exit(f"The export has no '{fid}'.")
         spec = dict(doc["forms"][fid])
         spec.pop("shipped_version", None)                       # the running site's own bookkeeping, not part of the definition
+        spec["questions"] = [{k: v for k, v in q.items() if k != "fid"} for q in spec["questions"]]    # ids are handed out again when the file is loaded
         forms[fid] = spec
     placement = dict(doc["placement"])
     placement.pop("shipped_version", None)
@@ -100,7 +102,12 @@ def main(argv=None):
     specs["sections"] = sections
     mappings = S.build_mappings(specs, base)
     write(MAPPINGS, mappings, raw_m, 2)
-    write(SECTIONS, S.build_sections(specs, sections, mappings), raw_s, 2)
+    built = S.build_sections(specs, sections, mappings)
+    live = {c for sp in forms.values() for c in sp["categories"]}
+    dropped = {c for sp in shipped["forms"].values() for c in sp["categories"]} - live          # categories this import merged or removed
+    for sec in built["sections"]:                                # they no longer start a new installation's newsletter (older, untouched ones stay)
+        sec["subcategories"] = [c for c in sec.get("subcategories", []) if c["name"] not in dropped]
+    write(SECTIONS, built, raw_s, 2)
     print("Written: config/master_forms.json, config/defaults/form_mappings.json, config/defaults/section_categories.json")
     print("Next: git diff, then commit and push.")
 

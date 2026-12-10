@@ -14,8 +14,9 @@
         "Patents & Intellectual Property Rights (IPR)": "cat_patents",
         "Key Research Innovations & Technical Accomplishments": "cat_innovations",
         "Research Seminar": "cat_research_research_seminar",
-        "PhD Guided": "cat_research_phd_guided",
-        "PhD Completed": "cat_research_phd_completed"
+        "PhD Completion/Supervision": "cat_research_phd_completion_supervision",
+        "PhD Completed": "cat_research_phd_completed",
+        "PhD Guided": "cat_research_phd_completion_supervision"
       },
       "field_mappings": {
         "Timestamp": "submission_timestamp",
@@ -66,9 +67,7 @@
         "Supporting Photographs": "photo_url",
         "Title of the Thesis": "title",
         "Co-Supervisor(s) (if any)": "author_or_person",
-        "Date of Award of PhD": "event_date",
-        "Upload PhD Certificate / Provisional Certificate / Viva Voce Report": "evidence_url",
-        "Photo": "photo_url"
+        "Upload PhD Certificate / Provisional Certificate / Viva Voce Report": "evidence_url"
       },
       "column_metadata": {
         "Timestamp": {
@@ -319,8 +318,7 @@
           "description": "",
           "categories": [
             "Conference Publications",
-            "PhD Completed",
-            "PhD Guided"
+            "PhD Completion/Supervision"
           ]
         },
         "Title of the Book / Edited Volume / Book Chapter": {
@@ -854,7 +852,7 @@
           "required": true,
           "description": "",
           "categories": [
-            "PhD Guided",
+            "PhD Completion/Supervision",
             "Research Seminar"
           ]
         },
@@ -891,8 +889,7 @@
           "required": true,
           "description": "",
           "categories": [
-            "PhD Completed",
-            "PhD Guided",
+            "PhD Completion/Supervision",
             "Research Seminar"
           ]
         },
@@ -938,8 +935,7 @@
           "required": true,
           "description": "",
           "categories": [
-            "PhD Completed",
-            "PhD Guided"
+            "PhD Completion/Supervision"
           ]
         },
         "Your Role": {
@@ -948,25 +944,7 @@
           "required": true,
           "description": "",
           "categories": [
-            "PhD Guided"
-          ]
-        },
-        "Name of Your Supervisor(s)": {
-          "canonical_tag": "custom",
-          "type": "text",
-          "required": true,
-          "description": "",
-          "categories": [
-            "PhD Completed"
-          ]
-        },
-        "Supervisor's Institution": {
-          "canonical_tag": "custom",
-          "type": "text",
-          "required": false,
-          "description": "",
-          "categories": [
-            "PhD Completed"
+            "PhD Completion/Supervision"
           ]
         },
         "Co-Supervisor(s) (if any)": {
@@ -975,7 +953,7 @@
           "required": false,
           "description": "One person per line; use EXT for someone outside the department",
           "categories": [
-            "PhD Guided"
+            "PhD Completion/Supervision"
           ]
         },
         "University / Degree-Awarding Institution": {
@@ -984,8 +962,7 @@
           "required": true,
           "description": "",
           "categories": [
-            "PhD Completed",
-            "PhD Guided"
+            "PhD Completion/Supervision"
           ]
         },
         "Type of PhD": {
@@ -994,8 +971,7 @@
           "required": true,
           "description": "",
           "categories": [
-            "PhD Completed",
-            "PhD Guided"
+            "PhD Completion/Supervision"
           ]
         },
         "Date of Registration": {
@@ -1004,8 +980,7 @@
           "required": true,
           "description": "",
           "categories": [
-            "PhD Completed",
-            "PhD Guided"
+            "PhD Completion/Supervision"
           ]
         },
         "Date of Viva Voce": {
@@ -1014,18 +989,7 @@
           "required": true,
           "description": "",
           "categories": [
-            "PhD Completed",
-            "PhD Guided"
-          ]
-        },
-        "Date of Award of PhD": {
-          "canonical_tag": "event_date",
-          "type": "date",
-          "required": true,
-          "description": "The date on the degree or notification",
-          "categories": [
-            "PhD Completed",
-            "PhD Guided"
+            "PhD Completion/Supervision"
           ]
         },
         "Source of Support / Fellowship": {
@@ -1034,8 +998,7 @@
           "required": false,
           "description": "",
           "categories": [
-            "PhD Completed",
-            "PhD Guided"
+            "PhD Completion/Supervision"
           ]
         },
         "Publications / Patents from the Thesis": {
@@ -1044,8 +1007,7 @@
           "required": false,
           "description": "Titles or DOIs, one per line",
           "categories": [
-            "PhD Completed",
-            "PhD Guided"
+            "PhD Completion/Supervision"
           ]
         },
         "Current Position of the Scholar": {
@@ -1054,7 +1016,7 @@
           "required": false,
           "description": "For example: Assistant Professor, XYZ College",
           "categories": [
-            "PhD Guided"
+            "PhD Completion/Supervision"
           ]
         },
         "Link to the Thesis": {
@@ -1063,8 +1025,7 @@
           "required": false,
           "description": "Shodhganga or the university repository",
           "categories": [
-            "PhD Completed",
-            "PhD Guided"
+            "PhD Completion/Supervision"
           ]
         },
         "Upload PhD Certificate / Provisional Certificate / Viva Voce Report": {
@@ -1073,18 +1034,25 @@
           "required": true,
           "description": "",
           "categories": [
-            "PhD Completed",
-            "PhD Guided"
+            "PhD Completion/Supervision"
           ]
         },
-        "Photo": {
-          "canonical_tag": "photo_url",
+        "Viva-Voce Photos": {
+          "canonical_tag": "custom",
           "type": "image",
-          "required": false,
+          "required": true,
           "description": "",
           "categories": [
-            "PhD Completed",
-            "PhD Guided"
+            "PhD Completion/Supervision"
+          ]
+        },
+        "Research Scholar/Guide": {
+          "canonical_tag": "custom",
+          "type": "select",
+          "required": true,
+          "description": "",
+          "categories": [
+            "PhD Completion/Supervision"
           ]
         }
       },
@@ -1096,6 +1064,10 @@
         "Names of Other Faculty Members / Collaborators Involved": "names_only",
         "Names of Inventors / Creators": "names_only",
         "Faculty Members Involved": "names_only"
+      },
+      "legacy_field_mappings": {
+        "Date of Award of PhD": "event_date",
+        "Photo": "photo_url"
       }
     },
     "form_faculty": {

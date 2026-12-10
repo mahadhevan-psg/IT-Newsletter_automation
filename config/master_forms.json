@@ -1,5 +1,5 @@
 {
- "version": "3.7",
+ "version": "3.8",
  "forms": {
   "form_research": {
    "form_type": "RESEARCH",
@@ -16,8 +16,7 @@
     "Patents & Intellectual Property Rights (IPR)",
     "Key Research Innovations & Technical Accomplishments",
     "Research Seminar",
-    "PhD Guided",
-    "PhD Completed"
+    "PhD Completion/Supervision"
    ],
    "category_config": {
     "Journal Publications": {
@@ -70,13 +69,10 @@
      "description": "Enter details about the research seminars hosted by the department.",
      "keywords": "seminar scholar phd"
     },
-    "PhD Guided": {
-     "description": "Guided a research scholar to complete PhD.",
-     "keywords": "phd guide supervisor scholar doctoral guided"
-    },
-    "PhD Completed": {
-     "description": "Completed own PhD.",
-     "keywords": "phd doctorate completed doctoral degree"
+    "PhD Completion/Supervision": {
+     "description": "Enter details of your Ph.D. completion or Ph.D. supervision",
+     "keywords": "phd guide supervisor scholar doctoral guided",
+     "section_id": "sec_research"
     }
    },
    "questions": [
@@ -104,8 +100,7 @@
       "Patents & Intellectual Property Rights (IPR)",
       "Key Research Innovations & Technical Accomplishments",
       "Research Seminar",
-      "PhD Guided",
-      "PhD Completed"
+      "PhD Completion/Supervision"
      ]
     },
     {
@@ -417,8 +412,7 @@
      "zone": "block",
      "cats": [
       "Conference Publications",
-      "PhD Guided",
-      "PhD Completed"
+      "PhD Completion/Supervision"
      ]
     },
     {
@@ -1125,7 +1119,7 @@
      "zone": "block",
      "cats": [
       "Research Seminar",
-      "PhD Guided"
+      "PhD Completion/Supervision"
      ]
     },
     {
@@ -1168,8 +1162,7 @@
      "zone": "block",
      "cats": [
       "Research Seminar",
-      "PhD Guided",
-      "PhD Completed"
+      "PhD Completion/Supervision"
      ]
     },
     {
@@ -1222,8 +1215,7 @@
      "nl": "title",
      "zone": "block",
      "cats": [
-      "PhD Guided",
-      "PhD Completed"
+      "PhD Completion/Supervision"
      ]
     },
     {
@@ -1237,7 +1229,7 @@
      ],
      "zone": "block",
      "cats": [
-      "PhD Guided"
+      "PhD Completion/Supervision"
      ]
     },
     {
@@ -1246,9 +1238,8 @@
      "req": true,
      "key": "x_phd_supervisors",
      "zone": "block",
-     "cats": [
-      "PhD Completed"
-     ]
+     "cats": [],
+     "legacy": true
     },
     {
      "q": "Supervisor's Institution",
@@ -1256,9 +1247,8 @@
      "req": false,
      "key": "x_phd_supervisor_institution",
      "zone": "block",
-     "cats": [
-      "PhD Completed"
-     ]
+     "cats": [],
+     "legacy": true
     },
     {
      "q": "Co-Supervisor(s) (if any)",
@@ -1269,7 +1259,7 @@
      "help": "One person per line; use EXT for someone outside the department",
      "zone": "block",
      "cats": [
-      "PhD Guided"
+      "PhD Completion/Supervision"
      ]
     },
     {
@@ -1279,8 +1269,7 @@
      "key": "x_phd_university",
      "zone": "block",
      "cats": [
-      "PhD Guided",
-      "PhD Completed"
+      "PhD Completion/Supervision"
      ]
     },
     {
@@ -1295,8 +1284,7 @@
      ],
      "zone": "block",
      "cats": [
-      "PhD Guided",
-      "PhD Completed"
+      "PhD Completion/Supervision"
      ]
     },
     {
@@ -1306,8 +1294,7 @@
      "key": "x_phd_registration_date",
      "zone": "block",
      "cats": [
-      "PhD Guided",
-      "PhD Completed"
+      "PhD Completion/Supervision"
      ]
     },
     {
@@ -1317,21 +1304,7 @@
      "key": "x_phd_viva_date",
      "zone": "block",
      "cats": [
-      "PhD Guided",
-      "PhD Completed"
-     ]
-    },
-    {
-     "q": "Date of Award of PhD",
-     "type": "date",
-     "req": true,
-     "key": "output_date",
-     "nl": "event_date",
-     "help": "The date on the degree or notification",
-     "zone": "block",
-     "cats": [
-      "PhD Guided",
-      "PhD Completed"
+      "PhD Completion/Supervision"
      ]
     },
     {
@@ -1349,8 +1322,7 @@
      ],
      "zone": "block",
      "cats": [
-      "PhD Guided",
-      "PhD Completed"
+      "PhD Completion/Supervision"
      ]
     },
     {
@@ -1361,8 +1333,7 @@
      "help": "Titles or DOIs, one per line",
      "zone": "block",
      "cats": [
-      "PhD Guided",
-      "PhD Completed"
+      "PhD Completion/Supervision"
      ]
     },
     {
@@ -1373,7 +1344,7 @@
      "help": "For example: Assistant Professor, XYZ College",
      "zone": "block",
      "cats": [
-      "PhD Guided"
+      "PhD Completion/Supervision"
      ]
     },
     {
@@ -1384,8 +1355,7 @@
      "help": "Shodhganga or the university repository",
      "zone": "block",
      "cats": [
-      "PhD Guided",
-      "PhD Completed"
+      "PhD Completion/Supervision"
      ]
     },
     {
@@ -1396,20 +1366,32 @@
      "nl": "evidence_url",
      "zone": "block",
      "cats": [
-      "PhD Guided",
-      "PhD Completed"
+      "PhD Completion/Supervision"
      ]
     },
     {
-     "q": "Photo",
-     "type": "url",
-     "req": false,
-     "key": "media_url",
-     "nl": "photo_url",
+     "q": "Viva-Voce Photos",
+     "type": "photo",
+     "req": true,
+     "key": "x_viva_voce_photos",
      "zone": "block",
      "cats": [
-      "PhD Guided",
-      "PhD Completed"
+      "PhD Completion/Supervision"
+     ],
+     "choices": null
+    },
+    {
+     "q": "Research Scholar/Guide",
+     "type": "choice",
+     "req": true,
+     "key": "x_research_scholar_guide",
+     "zone": "block",
+     "cats": [
+      "PhD Completion/Supervision"
+     ],
+     "choices": [
+      "Research Scholar",
+      "Guide"
      ]
     },
     {
@@ -1423,7 +1405,13 @@
      "zone": "closing"
     }
    ],
-   "date_fallback": "timestamp"
+   "date_fallback": "timestamp",
+   "retired_categories": [
+    "PhD Completed"
+   ],
+   "category_aliases": {
+    "PhD Guided": "PhD Completion/Supervision"
+   }
   },
   "form_faculty": {
    "form_type": "FACULTY",

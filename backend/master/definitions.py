@@ -15,6 +15,7 @@ import json
 import os
 import re
 import sqlite3
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException
@@ -571,6 +572,15 @@ def _write_studio_files_after_commit(conn) -> None:
 def current_specs_from(conn) -> Dict[str, Any]:
     rows = conn.execute("SELECT form_id, spec_json FROM form_definitions WHERE status = 'published' ORDER BY form_id").fetchall()
     return _from_rows([(r[0], r[1]) for r in rows])
+
+
+def export_all(conn) -> Dict[str, Any]:
+    """Every PUBLISHED definition (the five forms, the placement diary and the newsletter sections) as one document. Drafts are not included.
+    It is what `import_forms.py` turns back into the shipped definition files, so a change made on any running site can reach the repository."""
+    rows = {r[0]: json.loads(r[1]) for r in conn.execute("SELECT form_id, spec_json FROM form_definitions WHERE status = 'published'")}
+    return {"app": "it-matrix-forms", "format": 1, "exported_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "shipped_version": next((s.get("shipped_version") for s in rows.values() if s.get("shipped_version")), ""),
+            "forms": {fid: rows[fid] for fid in FORM_IDS if fid in rows}, "placement": rows.get(PLACEMENT), "sections": rows.get(SECTIONS)}
 
 
 def restore(conn, form_id: str, version: int, actor: Optional[str]) -> None:

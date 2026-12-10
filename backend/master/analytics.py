@@ -57,6 +57,12 @@ def student_section(conn, user: User, ay: Optional[str], class_id, programme) ->
         "by_level": _series(conn, f"SELECT level, COUNT(DISTINCT submission_id) {base} GROUP BY level ORDER BY 2 DESC", args),
         "by_kind": _series(conn, f"SELECT CASE (SELECT k.entry_kind FROM student_achievements k WHERE k.submission_id = v_student_achievements.submission_id) WHEN 'PARTICIPATION' THEN 'Participation' ELSE 'Achievement' END, COUNT(DISTINCT submission_id) {base} GROUP BY 1 ORDER BY 2 DESC", args),
         "by_year": _series(conn, f"SELECT ay_id, COUNT(DISTINCT submission_id) {base} GROUP BY ay_id ORDER BY 1", args),
+        "by_category_kind": [dict(r) for r in conn.execute(
+            f"""SELECT v.category AS label,
+                       COUNT(DISTINCT CASE WHEN k.entry_kind = 'PARTICIPATION' THEN v.submission_id END) AS participations,
+                       COUNT(DISTINCT CASE WHEN k.entry_kind != 'PARTICIPATION' OR k.entry_kind IS NULL THEN v.submission_id END) AS achievements
+                FROM v_student_achievements v JOIN student_achievements k ON k.submission_id = v.submission_id
+                WHERE 1=1{sc.replace('class_id', 'v.class_id')}{ayc.replace('ay_id', 'v.ay_id')} GROUP BY v.category ORDER BY 2 + 3 DESC""", args)],
         "per_class": per_class,
         "top_students": [dict(r) for r in conn.execute(
             f"SELECT roll_no, student_name AS name, class_code, COUNT(DISTINCT submission_id) AS achievements {base} GROUP BY roll_no ORDER BY 4 DESC LIMIT 10", args)],
@@ -75,8 +81,16 @@ def department_section(conn, ay: Optional[str]) -> Dict[str, Any]:
         "funding_total_inr": conn.execute(f"SELECT COALESCE(SUM(r.funding_amount),0) FROM research_outputs r JOIN form_submissions fs USING(submission_id) WHERE 1=1{ayc}", aya).fetchone()[0],
         "faculty_by_category": q("SELECT category, COUNT(*) FROM form_submissions fs WHERE form_type='FACULTY'{AY} GROUP BY category ORDER BY 2 DESC"),
         "faculty_by_level": q("SELECT a.level, COUNT(*) FROM faculty_achievements a JOIN form_submissions fs USING(submission_id) WHERE 1=1{AY} GROUP BY a.level ORDER BY 2 DESC"),
-        "top_faculty": [dict(r) for r in conn.execute(
-            f"SELECT f.emp_id, f.full_name AS name, COUNT(*) AS submissions FROM form_submissions fs JOIN faculty f ON f.emp_id = fs.submitter_emp_id WHERE 1=1{ayc} GROUP BY f.emp_id ORDER BY 3 DESC LIMIT 10", aya)],
+        "faculty_by_recognition": q("SELECT a.recognition_type, COUNT(*) FROM faculty_achievements a JOIN form_submissions fs USING(submission_id) WHERE a.recognition_type IS NOT NULL{AY} GROUP BY a.recognition_type ORDER BY 2 DESC"),
+        "faculty_participating": conn.execute(f"SELECT COUNT(DISTINCT submitter_emp_id) FROM form_submissions fs WHERE form_type = 'FACULTY'{ayc}", aya).fetchone()[0],
+        "faculty_active": conn.execute("SELECT COUNT(*) FROM faculty WHERE status = 'Active' AND emp_id != 'ADMIN'").fetchone()[0],
+        "faculty_hours": conn.execute(f"SELECT COALESCE(SUM(a.duration_hours),0) FROM faculty_achievements a JOIN form_submissions fs USING(submission_id) WHERE 1=1{ayc}", aya).fetchone()[0],
+        "outreach_by_format": q("SELECT o.activity_format, COUNT(*) FROM outreach_activities o JOIN form_submissions fs USING(submission_id) WHERE o.activity_format IS NOT NULL{AY} GROUP BY 1 ORDER BY 2 DESC"),
+        "outreach_by_partner_type": q("SELECT o.partner_type, COUNT(*) FROM outreach_activities o JOIN form_submissions fs USING(submission_id) WHERE o.partner_type IS NOT NULL{AY} GROUP BY 1 ORDER BY 2 DESC"),
+        "outreach_by_audience": q("SELECT o.target_audience, COUNT(*) FROM outreach_activities o JOIN form_submissions fs USING(submission_id) WHERE o.target_audience IS NOT NULL{AY} GROUP BY 1 ORDER BY 2 DESC"),
+        "outreach_partners": conn.execute(f"SELECT COUNT(DISTINCT o.partner_org_id) FROM outreach_activities o JOIN form_submissions fs USING(submission_id) WHERE 1=1{ayc}", aya).fetchone()[0],
+        "outreach_attendance_by_year": _series(conn, "SELECT fs.ay_id, COALESCE(SUM(o.actual_count),0) FROM outreach_activities o JOIN form_submissions fs USING(submission_id) GROUP BY fs.ay_id ORDER BY 1"),
+        "entries_by_year": {ft: _series(conn, "SELECT ay_id, COUNT(*) FROM form_submissions WHERE form_type = ? GROUP BY ay_id ORDER BY 1", (ft,)) for ft in ("RESEARCH", "FACULTY", "DEPARTMENT", "OUTREACH")},
         "department_by_category": q("SELECT category, COUNT(*) FROM form_submissions fs WHERE form_type='DEPARTMENT'{AY} GROUP BY category ORDER BY 2 DESC"),
         "department_participants": conn.execute(f"SELECT COALESCE(SUM(d.participant_count),0) FROM department_highlights d JOIN form_submissions fs USING(submission_id) WHERE 1=1{ayc}", aya).fetchone()[0],
         "outreach_by_category": q("SELECT category, COUNT(*) FROM form_submissions fs WHERE form_type='OUTREACH'{AY} GROUP BY category ORDER BY 2 DESC"),
@@ -84,6 +98,19 @@ def department_section(conn, ay: Optional[str]) -> Dict[str, Any]:
         "top_partners": q("SELECT g.name, COUNT(*) FROM outreach_activities o JOIN organizations g ON g.org_id = o.partner_org_id JOIN form_submissions fs USING(submission_id) WHERE 1=1{AY} GROUP BY g.org_id ORDER BY 2 DESC LIMIT 10"),
         "mou_status": _mou_status(conn),
     }
+
+
+def overall_section(conn, ay: Optional[str], dept: Dict[str, Any]) -> Dict[str, Any]:
+    """The department's overall picture shown when no card is chosen: entries per section over the years, and a few headline totals."""
+    ayc, aya = (" WHERE ay_id = ?", [ay]) if ay else ("", [])
+    entries, people = conn.execute(f"SELECT COUNT(*), COUNT(DISTINCT submitter_emp_id) FROM form_submissions{ayc}", aya).fetchone()
+    trend: Dict[str, Dict[str, int]] = {}
+    for year, form, n in conn.execute("SELECT ay_id, form_type, COUNT(*) FROM form_submissions GROUP BY ay_id, form_type ORDER BY ay_id"):
+        trend.setdefault(year or "Not given", {})[form] = n
+    mous = dept["mou_status"]
+    return {"entries": entries, "contributors": people,
+            "mou_active": sum(1 for m in mous if m["status"] != "Expired"), "mou_expiring": sum(1 for m in mous if m["status"] == "Expiring soon"),
+            "trend": [{"label": y, "values": v} for y, v in trend.items()]}
 
 
 def _mou_status(conn):
@@ -116,7 +143,6 @@ def placement_section(conn, user: User, ay: Optional[str], class_id, programme) 
         "by_company": _series(conn, f"SELECT g.name, COUNT(*) {offers_from} GROUP BY g.org_id ORDER BY 2 DESC LIMIT 15", a),
         "by_offer_type": _series(conn, f"SELECT o.offer_type, COUNT(*) {offers_from} GROUP BY o.offer_type ORDER BY 2 DESC", a),
         "by_year": _series(conn, f"SELECT o.ay_id, COUNT(DISTINCT o.roll_no) {offers_from.replace(ayc.format(t='o'), '')} AND o.offer_type IN {FTE_TYPES} GROUP BY o.ay_id ORDER BY 1", sa),
-        "opt_out_reasons": _series(conn, f"SELECT p.opt_out_reason, COUNT(*) {prof_from} AND p.opt_status = 'OPTED_OUT' GROUP BY 1 ORDER BY 2 DESC", a),
     }
 
 
@@ -227,6 +253,7 @@ def overview(conn, user: User, ay: Optional[str] = None, class_id: Optional[int]
            "placements": placement_section(conn, user, ay, class_id, programme)}
     if user.all_access:
         out["department"] = department_section(conn, ay)
+        out["overall"] = overall_section(conn, ay, out["department"])
     out["highlights"] = (_department_cards(conn, ay, out["department"]) if user.all_access else []) + _student_cards(
         conn, user, ay, class_id, programme, out["students"], out["placements"])
     return out

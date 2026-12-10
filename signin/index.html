@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,19 +10,22 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/home.css">
 </head>
+
 <body>
   <header class="ribbon">
     <div class="logos left">
-      <div class="logo-slot"><span>Logo 1</span><img src="/assets/logo-psg.jpg" alt="PSG College of Technology" onerror="this.remove()"></div>
-      <div class="logo-slot"><span>Logo 2</span><img src="/assets/logo-75years.png" alt="75 years of academic excellence and innovation" onerror="this.remove()"></div>
+      <div class="logo-slot"><span>Logo 1</span><img src="/assets/logo-psg.jpg" alt="PSG College of Technology"
+          onerror="this.remove()"></div>
+      <div class="logo-slot"><span>Logo 2</span><img src="/assets/logo-75years.png"
+          alt="75 years of academic excellence and innovation" onerror="this.remove()"></div>
     </div>
     <div class="ribbon-text">
       <div class="college">PSG College of Technology</div>
       <div class="dept">Department of Information Technology</div>
     </div>
-    <div class="logos right">
+    <!-- <div class="logos right">
       <div class="logo-slot"><span>Logo 3</span><img src="/assets/logo-ita.jpg" alt="Department of Information Technology" onerror="this.remove()"></div>
-    </div>
+    </div> -->
   </header>
 
   <main class="wrap">
@@ -30,8 +34,10 @@
       <h2>Sign in</h2>
       <p>One login for everyone. Faculty go to the staff portal, students to the Placements Diary.</p>
       <form id="login-form" autocomplete="on">
-        <input id="lg-id" name="username" placeholder="Employee ID or Roll number" autocomplete="username" required autofocus>
-        <input id="lg-pw" name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+        <input id="lg-id" name="username" placeholder="Employee ID or Roll number" autocomplete="username" required
+          autofocus>
+        <input id="lg-pw" name="password" type="password" placeholder="Password" autocomplete="current-password"
+          required>
         <button type="submit" id="lg-go">Sign in</button>
       </form>
       <div class="login-error" id="lg-err" role="alert"></div>
@@ -39,7 +45,8 @@
 
     <section class="login-panel demo-box" id="demo-box" hidden>
       <h2>Try the demo</h2>
-      <p>This is a demo with invented data. Pick a role to sign in as them (all use the password <b id="demo-pw"></b>).</p>
+      <p>This is a demo with invented data. Pick a role to sign in as them (all use the password <b id="demo-pw"></b>).
+      </p>
       <div id="demo-accounts"></div>
       <button type="button" class="demo-reset" id="demo-reset">Reset the demo data</button>
       <div class="login-error" id="demo-msg" role="status"></div>
@@ -51,15 +58,71 @@
   </footer>
 
   <style>
-    .demo-box { margin-top: 18px; border-top-color: #e0a800; text-align: left; }
-    .demo-box h2, .demo-box > p { text-align: center; }
-    #demo-accounts { display: flex; flex-direction: column; gap: 8px; }
-    #demo-accounts button { text-align: left; font: inherit; background: #fff; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; cursor: pointer; }
-    #demo-accounts button:hover { border-color: var(--blue); background: var(--blue-soft); }
-    #demo-accounts b { display: block; color: var(--blue-dark); } #demo-accounts small { color: var(--muted); display: block; margin-top: 1px; }
-    #demo-accounts code { background: var(--blue-soft); border-radius: 4px; padding: 0 5px; font-size: 12px; margin-left: 6px; }
-    .demo-reset { margin-top: 12px; width: 100%; background: none !important; color: var(--muted) !important; border: 1px dashed var(--line) !important; font-weight: 500 !important; }
-    .demo-reset:hover { color: var(--blue-dark) !important; border-color: var(--blue) !important; }
+    .demo-box {
+      margin-top: 18px;
+      border-top-color: #e0a800;
+      text-align: left;
+    }
+
+    .demo-box h2,
+    .demo-box>p {
+      text-align: center;
+    }
+
+    #demo-accounts {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #demo-accounts button {
+      text-align: left;
+      font: inherit;
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 12px;
+      cursor: pointer;
+    }
+
+    #demo-accounts button:hover {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    #demo-accounts b {
+      display: block;
+      color: var(--blue-dark);
+    }
+
+    #demo-accounts small {
+      color: var(--muted);
+      display: block;
+      margin-top: 1px;
+    }
+
+    #demo-accounts code {
+      background: var(--blue-soft);
+      border-radius: 4px;
+      padding: 0 5px;
+      font-size: 12px;
+      margin-left: 6px;
+    }
+
+    .demo-reset {
+      margin-top: 12px;
+      width: 100%;
+      background: none !important;
+      color: var(--muted) !important;
+      border: 1px dashed var(--line) !important;
+      font-weight: 500 !important;
+    }
+
+    .demo-reset:hover {
+      color: var(--blue-dark) !important;
+      border-color: var(--blue) !important;
+    }
   </style>
   <script>
     // Faculty (and tutors, coordinators, HoD, Admin) -> /portal/ ; students -> /diary/.
@@ -117,8 +180,10 @@
       const err = document.getElementById('lg-err'), btn = document.getElementById('lg-go');
       err.textContent = ''; btn.disabled = true;
       try {
-        const res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: document.getElementById('lg-id').value, password: document.getElementById('lg-pw').value }) });
+        const res = await fetch('/api/auth/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: document.getElementById('lg-id').value, password: document.getElementById('lg-pw').value })
+        });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.detail || 'Could not sign in');
         const staff = data.user.kind === 'STAFF';
@@ -134,4 +199,5 @@
   </script>
   <script src="/portal/demo.js" defer></script>
 </body>
+
 </html>

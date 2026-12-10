@@ -39,6 +39,10 @@
         {
           "category_id": "cat_research_research_seminar",
           "name": "Research Seminar"
+        },
+        {
+          "category_id": "cat_research_phd_completion_supervision",
+          "name": "PhD Completion/Supervision"
         }
       ]
     },

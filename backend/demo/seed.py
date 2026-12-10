@@ -212,9 +212,9 @@ def _seed_submissions(conn, cohorts: List[Cohort]) -> None:
     final_rolls = [r for c in cohorts if c.final for r in c.rolls]
     ext_line = lambda: "EXT - " + " - ".join(_R.choice(D.EXTERNAL_PEOPLE))
 
-    # ---- research contributions & innovations (journal, conference, book, funded, consultancy, patent, innovation, seminar)
+    # ---- research contributions & innovations (journal, conference, book, funded, consultancy, patent, innovation, seminar, PhD completion/supervision)
     cats = _categories("form_research")
-    for ci, count in enumerate([24, 20, 5, 9, 6, 9, 6, 4]):
+    for ci, count in enumerate([24, 20, 5, 9, 6, 9, 6, 4, 5]):
         cat = cats[ci]
         for n in range(count):
             lead = _R.choice(senior if _R.random() < .55 else fac)

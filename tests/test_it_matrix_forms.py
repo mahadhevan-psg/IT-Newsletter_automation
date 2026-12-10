@@ -74,10 +74,10 @@ def test_the_cards_are_titled_and_described_like_the_form_sections(world):
     cat = entry.catalog(None)
     assert [f["title"] for f in cat] == ["Research Contributions & Innovations", "Faculty Participation and Achievements", "Department Milestones & Achievements",
                                          "Industry, Alumni & Outreach", "Student Participation and Achievements"]
-    assert [len(f["categories"]) for f in cat] == [8, 6, 8, 5, 15]
+    assert [len(f["categories"]) for f in cat] == [9, 6, 8, 5, 15]
     journal = cat[0]["categories"][0]
     assert journal["name"] == "Journal Publications" and journal["description"] == "Enter the details of research articles published in national and international journals."
-    assert "Research Seminar" in [c["name"] for c in cat[0]["categories"]]
+    assert {"Research Seminar", "PhD Completion/Supervision"} <= {c["name"] for c in cat[0]["categories"]}
     assert [c["name"] for c in cat[1]["categories"]][3] == "Resource Person / Session Chair Roles" and [c["name"] for c in cat[3]["categories"]][2] == "MoUs Signed & Industrial Collaborations"
 
 
@@ -103,8 +103,8 @@ def test_every_card_can_be_filled_submitted_and_approved(world):
                 service.approve(c, admin, sent["item_id"])
             count += 1
     with db() as c:
-        assert c.execute("SELECT COUNT(*) FROM form_submissions").fetchone()[0] == count == 42
-        assert c.execute("SELECT COUNT(*) FROM research_contributors WHERE emp_id = 'EMP001'").fetchone()[0] == 8       # the person who entered it is an author
+        assert c.execute("SELECT COUNT(*) FROM form_submissions").fetchone()[0] == count == 43
+        assert c.execute("SELECT COUNT(*) FROM research_contributors WHERE emp_id = 'EMP001'").fetchone()[0] == 9      # the person who entered it is an author
         assert {r[0] for r in c.execute("SELECT designation_at_time FROM faculty_achievements")} == {"Professor"}         # filled from their record
         assert c.execute("SELECT COUNT(*) FROM student_achievement_participants WHERE is_lead = 1").fetchone()[0] == 15   # the first roll number leads
         assert {r[0] for r in c.execute("SELECT is_team FROM student_achievements")} == {1}
@@ -382,3 +382,18 @@ def test_the_studios_own_form_setup_and_hand_typed_entries_are_gone(world):
     page = client.get("/newsletter/").text
     assert 'data-tab="forms"' not in page and 'data-tab="overview"' not in page and "Add manually" not in page and "Sync from master database" not in page
     assert all(f'data-tab="{t}"' in page for t in ("responses", "front", "layout", "publish"))
+
+
+def test_the_phd_category_asks_what_it_should_and_is_recorded_as_research(world):
+    cat = "PhD Completion/Supervision"
+    fields = {f["q"]: f for f in entry.form_for("form_research", cat)["fields"]}
+    assert {"Research Scholar ID and Name", "Title of the Thesis", "Your Role", "Co-Supervisor(s) (if any)", "University / Degree-Awarding Institution", "Type of PhD",
+            "Date of Registration", "Date of Viva Voce", "Viva-Voce Photos", "Research Scholar/Guide"} <= set(fields)
+    assert "Name of Your Supervisor(s)" not in fields and fields["Your Role"]["choices"] == ["Supervisor", "Joint Supervisor / Co-Supervisor"]
+    _, values = filled("form_research", cat)
+    with db() as c:
+        sent = entry.submit(c, user(), "form_research", cat, values)
+        service.approve(c, load_user(c, "ADMIN", "STAFF"), sent["item_id"])
+        row = c.execute("SELECT category, title FROM form_submissions WHERE category = ?", (cat,)).fetchone()
+    assert row and row["title"]
+    assert ingest.specs()["forms"]["form_research"]["category_aliases"]["PhD Guided"] == cat        # entries saved under the earlier name still belong here

@@ -1,4 +1,5 @@
 """/api/entry/* (entering data in the portal), /api/media/* (photos) and /api/defs/* (the Admin's form editor)."""
+import json
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Body, Depends, File, HTTPException, UploadFile
@@ -133,6 +134,16 @@ def api_defs_forms(user: User = Depends(admin_user)):
             out.append({"form_id": fid, "title": v.get("title") or "Student Placement Diary", "categories": len(v.get("categories", [])),
                         "fields": len([f for f in v["fields"] if not f.get("retired") and not f.get("section")]), "has_draft": v["has_draft"], "version": v["version"]})
         return out
+
+
+@router.get("/api/defs/export")
+def api_defs_export(user: User = Depends(admin_user)):
+    """The published forms as a downloadable file (see import_forms.py)."""
+    with db() as conn:
+        doc = definitions.export_all(conn)
+        definitions.event(conn, None, "export", user.id)
+    return Response(content=json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8"), media_type="application/json",
+                    headers={"Content-Disposition": 'attachment; filename="it-matrix-forms-%s.json"' % doc["exported_at"][:10], "Cache-Control": "no-store"})
 
 
 @router.get("/api/defs/forms/{form_id}")

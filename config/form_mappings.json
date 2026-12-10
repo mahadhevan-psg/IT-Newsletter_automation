@@ -1174,7 +1174,7 @@
         "How has this certification contributed to professional development or skill enhancement?": {
           "canonical_tag": "description",
           "type": "textarea",
-          "required": true,
+          "required": false,
           "description": "",
           "categories": [
             "Certifications & Upskilling Completed"
@@ -1192,7 +1192,7 @@
         "Upload Completion Certificate": {
           "canonical_tag": "evidence_url",
           "type": "url",
-          "required": true,
+          "required": false,
           "description": "",
           "categories": [
             "Certifications & Upskilling Completed"

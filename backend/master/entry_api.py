@@ -146,6 +146,13 @@ def api_defs_export(user: User = Depends(admin_user)):
                     headers={"Content-Disposition": 'attachment; filename="it-matrix-forms-%s.json"' % doc["exported_at"][:10], "Cache-Control": "no-store"})
 
 
+@router.post("/api/defs/import")
+def api_defs_import(payload: Dict[str, Any] = Body(...), user: User = Depends(admin_user)):
+    """Bring in a file made by 'Export forms': {doc, apply}. Without apply it only reports what would change."""
+    with db() as conn:
+        return definitions.import_all(conn, payload.get("doc"), user.id, bool(payload.get("apply")))
+
+
 @router.get("/api/defs/forms/{form_id}")
 def api_defs_form(form_id: str, user: User = Depends(admin_user)):
     with db() as conn:

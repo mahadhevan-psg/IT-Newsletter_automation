@@ -583,6 +583,58 @@ def export_all(conn) -> Dict[str, Any]:
             "forms": {fid: rows[fid] for fid in FORM_IDS if fid in rows}, "placement": rows.get(PLACEMENT), "sections": rows.get(SECTIONS)}
 
 
+def _same(form_id: str, a: Dict[str, Any], b: Dict[str, Any]) -> bool:
+    """Do two definitions ask the same thing? Version stamps, field ids and the section list's derived subcategories do not count."""
+    def core(spec):
+        if form_id == SECTIONS:
+            return [(s.get("section_id"), s.get("name"), s.get("enabled", True), s.get("display_order")) for s in spec["sections"]]
+        return {**{k: v for k, v in spec.items() if k not in ("shipped_version", "questions")}, "questions": [{k: v for k, v in q.items() if k != "fid"} for q in spec["questions"]]}
+    return core(a) == core(b)
+
+
+def import_all(conn, doc: Any, actor: Optional[str], apply: bool = False) -> Dict[str, Any]:
+    """Take an 'Export forms' file from another site. Without `apply` it only reports what would change. With it, every definition that
+    differs is published as a new version (the present one stays in the history). Nothing is written unless the whole file is usable."""
+    bad_file = HTTPException(400, "This is not a forms file made with 'Export forms'")
+    if not isinstance(doc, dict) or doc.get("app") != "it-matrix-forms" or doc.get("format") != 1:
+        raise bad_file
+    try:
+        docs = {fid: _ids(copy.deepcopy(spec)) for fid, spec in doc["forms"].items() if fid in FORM_IDS}
+        if doc.get("placement"):
+            docs[PLACEMENT] = doc["placement"]
+            [(q["q"], q["type"]) for q in docs[PLACEMENT]["questions"]]
+        if doc.get("sections"):
+            docs[SECTIONS] = doc["sections"]
+        changes, new_rows = [], []
+        for form_id, spec in docs.items():
+            pub = _row(conn, form_id, "published")
+            if _same(form_id, json.loads(pub["spec_json"]), spec):
+                continue
+            bad = problems(spec, form_id)
+            if bad:
+                raise HTTPException(400, f"{spec.get('title', form_id)}: " + "; ".join(bad))
+            title = {PLACEMENT: "Student Placement Diary", SECTIONS: "Newsletter sections"}.get(form_id) or spec["title"]
+            imp = impact(conn, form_id, spec) if form_id in FORM_IDS else {}
+            changes.append({"form_id": form_id, "title": title, "has_draft": has_draft(conn, form_id), **{k: v for k, v in imp.items() if k != "entries_by_category"}})
+            new_rows.append((form_id, spec, pub["def_id"]))
+    except (KeyError, TypeError, AttributeError, ValueError):
+        raise bad_file
+    if apply:
+        drafts = [c["title"] for c in changes if c["has_draft"]]
+        if drafts:
+            raise HTTPException(400, "Publish or discard the unpublished changes first: " + ", ".join(drafts))
+        for form_id, spec, def_id in new_rows:
+            nxt = conn.execute("SELECT COALESCE(MAX(version), 0) + 1 FROM form_definitions WHERE form_id = ?", (form_id,)).fetchone()[0]
+            conn.execute("UPDATE form_definitions SET status = 'archived' WHERE def_id = ?", (def_id,))
+            conn.execute("INSERT INTO form_definitions (form_id, version, status, spec_json, note, created_by, published_at) VALUES (?, ?, 'published', ?, ?, ?, CURRENT_TIMESTAMP)",
+                         (form_id, nxt, json.dumps(spec, ensure_ascii=False), f"Imported (exported {doc.get('exported_at', '')})", actor))
+            event(conn, form_id, "imported", actor, {"version": nxt, "exported_at": doc.get("exported_at")})
+        if new_rows:
+            invalidate_after_commit()
+            _write_studio_files_after_commit(conn)
+    return {"applied": apply, "exported_at": doc.get("exported_at"), "changes": changes}
+
+
 def restore(conn, form_id: str, version: int, actor: Optional[str]) -> None:
     """Make an earlier version the draft (publish it to bring it back)."""
     row = conn.execute("SELECT spec_json FROM form_definitions WHERE form_id = ? AND version = ? AND status != 'draft'", (form_id, version)).fetchone()

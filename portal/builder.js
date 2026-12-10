@@ -21,7 +21,7 @@
 
   function draw() {
     const v = B.v;
-    $('#view').innerHTML = `<div class="card-head"><div><h2>Software customization</h2><p class="hint" style="margin:2px 0 0">Change what people are asked when they add an entry. Your changes stay in a draft until you publish them.</p></div><button class="btn" id="bd-export" title="Download every published form as one file">Export forms</button></div>
+    $('#view').innerHTML = `<div class="card-head"><div><h2>Software customization</h2><p class="hint" style="margin:2px 0 0">Change what people are asked when they add an entry. Your changes stay in a draft until you publish them.</p></div><div><button class="btn" id="bd-import" title="Bring in a file made with Export forms">Import forms</button> <button class="btn" id="bd-export" title="Download every published form as one file">Export forms</button></div></div>
       <div class="bd-forms">${B.forms.map(f => `<button class="rv-tab ${f.form_id === B.formId ? 'on' : ''}" data-form="${f.form_id}">${esc(f.title)}${f.has_draft ? ' <span class="bd-dot" title="Unpublished changes"></span>' : ''}</button>`).join('')}</div>
       ${v.has_draft ? `<div class="rv-banner warn bd-draft"><div><b>You have changes that are not live yet.</b>${v.problems.length ? `<div class="bd-prob">${v.problems.map(p => '⚠ ' + esc(p)).join('<br>')}</div>` : ' <span class="muted">Everyone still sees the published version.</span>'}</div>
         <div><button class="btn" id="bd-discard">Discard</button> <button class="btn primary" id="bd-publish">Publish changes</button></div></div>` : ''}
@@ -129,6 +129,7 @@
       if (q('#bd-publish')) return publish();
       if (q('#bd-discard')) { if (!confirm('Throw away all the unpublished changes to this form?')) return; B.v = await api(`/api/defs/forms/${B.formId}/discard`, { method: 'POST' }); B.sel = null; draw(); toast('Changes discarded'); return; }
       if (q('#bd-export')) return download('/api/defs/export', 'it-matrix-forms-' + new Date().toISOString().slice(0, 10) + '.json');
+      if (q('#bd-import')) return importForms();
       if (q('#bd-hist')) { e.preventDefault(); return history(); }
     });
     wireEditor();
@@ -184,6 +185,30 @@
         await load();
       }, 'Save');
     const del = $('#sd-del', o); if (del) del.onclick = go(async () => { if (!confirm('Delete this section? It must be empty of categories.')) return; await secOp({ op: 'delete', section_id: id }); o.remove(); });
+  }
+
+  function importForms() {
+    const pick = document.createElement('input'); pick.type = 'file'; pick.accept = '.json,application/json';
+    pick.onchange = go(async () => {
+      let doc; try { doc = JSON.parse(await pick.files[0].text()); } catch (e) { throw new Error('This file could not be read'); }
+      const r = await api('/api/defs/import', { method: 'POST', body: { doc, apply: false } });
+      if (!r.changes.length) return toast('Nothing to import: the forms here already match this file');
+      const line = (label, list) => list?.length ? `<div><span class="muted">${label}:</span> ${list.map(esc).join(', ')}</div>` : '';
+      const html = r.changes.map(c => `<h4 style="margin-top:12px">${esc(c.title)}</h4>
+          ${line('New categories', c.new_categories)}
+          ${line('Removed categories', (c.removed_categories || []).map(x => x.name + (x.entries ? ` (${x.entries} saved entries stay stored)` : '')))}
+          ${line('New fields', c.added_fields)}
+          ${line('Removed fields', (c.retired_fields || []).map(x => x.label))}
+          ${line('Renamed fields', (c.renamed_fields || []).map(x => x.from + ' → ' + x.to))}
+          ${c.new_categories?.length || c.removed_categories?.length || c.added_fields?.length || c.retired_fields?.length || c.renamed_fields?.length ? '' : '<div class="muted">Settings or wording changed</div>'}
+          ${c.has_draft ? '<div class="bd-prob">⚠ Has unpublished changes here. Publish or discard them first.</div>' : ''}`).join('');
+      modal('Import forms', `<p class="hint">File exported ${esc(r.exported_at || '')}. These will be published at once for everyone. The present versions stay in each form’s history.</p>${html}`,
+        async () => {
+          await api('/api/defs/import', { method: 'POST', body: { doc, apply: true } });
+          B.forms = await api('/api/defs/forms'); B.sel = null; B.adding = false; await load(); toast('Forms imported and published');
+        }, 'Import and publish', true);
+    });
+    pick.click();
   }
 
   async function publish() {

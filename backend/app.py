@@ -11,9 +11,10 @@ from pydantic import BaseModel
 from database.db_manager import (
     init_db, get_all_issues, get_issue, get_sections_and_categories,
     get_entries, entry_date, update_entry_status, get_audit_logs, save_generation_record,
-    get_visual_templates, get_visual_template, save_visual_template, delete_visual_template
+    get_visual_templates, get_visual_template, save_visual_template, delete_visual_template, get_raw_response
 )
 from backend.services.ingestion_service import IngestionService
+from backend.services import entry_details
 from backend.services.docx_generator import DOCXGenerator
 from backend.services.newsletter_builder import NewsletterBuilder
 from backend.services.template_engine import TemplateEngine
@@ -29,7 +30,7 @@ from backend.master import media as media_service
 from database.master_db import init_master_db
 
 app = FastAPI(
-    title="IT Chronicles - Newsletter Automation System API",
+    title="IT Spectrum - Newsletter Automation System API",
     version="2.0.0",
     description="API for Form Schema Management, Visual Newsletter Template Designer, Form Ingestion, Canonical Repository, and Document Assembly."
 )
@@ -265,8 +266,12 @@ def list_entries(
 ):
     master_sync.sync()                                  # the newsletter reads the local database: always what it holds now
     rows = get_entries(issue_id=issue_id, section_id=section_id, approval_status=approval_status, date_from=date_from, date_to=date_to)
+    categories = {c["category_id"]: c["name"] for s in get_sections_and_categories() for c in s.get("subcategories", []) if c["category_id"] != "cat_gen"}
     for r in rows:
         r["date_iso"] = entry_date(r)          # the date in one format, so the pages can filter by range whatever way the form wrote it
+        view = entry_details.describe(r, get_raw_response(r["response_id"]) if r.get("response_id") else None, categories.get(r.get("category_id"), ""))
+        view.pop("fields")
+        r["details"] = view                    # the labelled values, exactly as the Word document prints them
         mid = media_service.parse_ref(r.get("photo_url"))
         row = media_service.get(mid) if mid else None
         if row:

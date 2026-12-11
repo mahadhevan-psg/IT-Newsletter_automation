@@ -88,7 +88,7 @@ def _with_answers(conn, items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 def form_title(form_id: str) -> str:
     title = specs()["forms"].get(form_id, {}).get("title", form_id)
-    return title.replace("IT Chronicles - ", "").replace(" Submission Form", "")
+    return title.replace("IT Spectrum - ", "").replace("IT Chronicles - ", "").replace(" Submission Form", "")
 
 
 def _section(sid: str, title: str, items: List[Dict[str, Any]], order: List[str], note: str = "") -> Dict[str, Any]:

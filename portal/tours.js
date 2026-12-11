@@ -167,7 +167,7 @@
     const btn = re => find('button', re);
     const welcome = () => [{
       welcome: true, title: `Welcome to the Newsletter Studio, ${esc(firstName(me.name))}!`,
-      body: `<p>The studio turns the department's approved entries into the <b>IT Chronicles newsletter</b>.</p>
+      body: `<p>The studio turns the department's approved entries into the <b>IT Spectrum newsletter</b>.</p>
         ${role('Who uses it', 'Only the <b>Admin and the HoD</b>. Faculty enter their work in the portal; you choose which entries go in, design the layout and build the document.')}
         <p>The tour visits every tab. Skip it now; <b>Help</b> at the top replays it, or one tab.</p>`,
     }];

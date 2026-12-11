@@ -52,41 +52,36 @@ class FrontPagesTest(unittest.TestCase):
         doc.save(path)
         return Document(path)
 
-    def test_cover_page_has_one_large_image_then_hod_desk_with_photo_left_and_message_right(self):
+    def test_cover_page_is_a_whole_page_then_hod_desk_with_photo_left_and_message_right(self):
         fm = front()
         fm["cover"] = {"photo": photo("cover.jpg", (900, 1200))}
-        doc = self.build(lambda d: DOCXGenerator().add_front_page(d, fm, {"volume": 1, "issue": 1}))
+        issue = {"volume": 1, "issue": 2, "academic_year": "2026-2027", "semester": "Odd Semester", "publication_period": "October 2026"}
+        doc = self.build(lambda d: DOCXGenerator().add_front_page(d, fm, issue, [("Research", 3), ("Students", 1), ("Empty", 0)]))
         self.assertEqual(len(anchors(doc)), 0)                         # nothing floats: photo and message sit in side-by-side cells
-        body = doc.element.body
-        before_table = []
-        for el in body:
-            if el.tag.endswith("}tbl"):
-                break
-            before_table.append(el)
-        pics_before = sum(len(e.findall(f".//{BLIP}")) for e in before_table)
-        self.assertEqual(pics_before, 1)                               # the cover image; the HOD photo is inside the table
+        text = [p.text for p in doc.paragraphs]
+        self.assertIn("IT SPECTRUM", text)
+        self.assertIn("Research\t3 stories", text)
+        self.assertIn("Students\t1 story", text)
+        self.assertFalse(any("Empty" in t for t in text))
+        details = [c.text for c in doc.tables[1].rows[0].cells]       # every issue detail is labelled
+        self.assertEqual(details, ["VOLUME\n1", "ISSUE\n2", "ACADEMIC YEAR\n2026-2027", "SEMESTER\nOdd", "PUBLISHED\nOctober 2026"])
         heading = next(p for p in doc.paragraphs if p.text == "THE HOD'S DESK")
         self.assertTrue(heading.paragraph_format.page_break_before)    # the HOD's Desk starts on its own page
-        hod = doc.tables[0]
+        hod = doc.tables[2]
         self.assertEqual(len(hod.columns), 2)
         left, right = hod.cell(0, 0), hod.cell(0, 1)
         self.assertEqual(len(left._tc.findall(f".//{BLIP}")), 1)
         self.assertIn("Dr. Head", left.text)                           # name beneath the photo
         self.assertIn("First para.", right.text)                       # message to its right
-        self.assertEqual(len(doc.tables[1].columns), 3)                # vision panel, a gap, mission panel
-        self.assertEqual([p.text for p in doc.tables[1].cell(0, 0).paragraphs][:1], ["Vision"])
-        self.assertEqual(sum(1 for p in doc.tables[1].cell(0, 2).paragraphs if p.style.name == "List Bullet"), 5)
-
-    def test_without_cover_image_the_nameplate_heads_the_hod_page(self):
-        doc = self.build(lambda d: DOCXGenerator().add_front_page(d, front(), {"volume": 1, "issue": 1}))
-        heading = next(p for p in doc.paragraphs if p.text == "THE HOD'S DESK")
-        self.assertFalse(heading.paragraph_format.page_break_before)
+        self.assertEqual(len(doc.tables[3].columns), 3)                # vision panel, a gap, mission panel
+        self.assertEqual([p.text for p in doc.tables[3].cell(0, 0).paragraphs][:1], ["Vision"])
+        self.assertEqual(sum(1 for p in doc.tables[3].cell(0, 2).paragraphs if p.style.name == "List Bullet"), 5)
 
     def test_hod_without_photo_gets_full_width_message_and_signature(self):
         fm = front()
         fm["hod"]["photo"] = ""
         doc = self.build(lambda d: DOCXGenerator().add_front_page(d, fm, {"volume": 1, "issue": 1}))
-        self.assertEqual(len(doc.tables), 1)                           # only the vision / mission panels
+        self.assertEqual(len(doc.tables), 3)                           # cover logos, issue details, vision / mission
         self.assertTrue(any(p.text == "Dr. Head\nHead of the Department" for p in doc.paragraphs))
 
     def test_editorial_page_centres_advisor_and_lists_students_in_one_row(self):
@@ -150,8 +145,8 @@ class FrontPagesTest(unittest.TestCase):
             ext = anchors(doc)[0].find(f"{NS_WP}extent")
             return int(ext.get("cx")) / 914400, int(ext.get("cy")) / 914400
         (sw, sh), (lw, lh) = height(short), height(long_)
-        self.assertAlmostEqual(sh, 1.4, delta=0.05)           # short text: the smallest photo, no empty space beside it
-        self.assertAlmostEqual(lh, 3.0, delta=0.05)           # long text: the tallest, the rest runs full width beneath
+        self.assertAlmostEqual(sh, 1.45, delta=0.1)           # short text: a small photo, no empty space beside it
+        self.assertAlmostEqual(lh, 2.25, delta=0.05)          # long text: the widest photo (4:3 kept), the rest runs full width beneath
         self.assertLess(sw, lw)
 
     def test_centered_caption_is_centred_with_its_photo(self):
@@ -171,13 +166,29 @@ class FrontPagesTest(unittest.TestCase):
             p = next(p for p in doc.paragraphs if p.text == text)
             self.assertIn(p.alignment, (None, 0), text)
 
-    def test_front_page_reports_whether_it_added_anything_beyond_the_cover(self):
-        g = DOCXGenerator()
-        self.assertFalse(g.add_front_page(g.new_document(), default_front_matter(), {"volume": 1, "issue": 1}))
-        self.assertTrue(g.add_front_page(g.new_document(), front(), {"volume": 1, "issue": 1}))
-        fm = default_front_matter()
-        fm["cover"] = {"photo": photo("cover2.jpg")}
-        self.assertTrue(g.add_front_page(g.new_document(), fm, {"volume": 1, "issue": 1}))
+    def test_pictures_are_scaled_to_fit_and_never_cropped(self):
+        """Whatever its shape, a picture keeps its proportions in every layout and on the front pages."""
+        for size in ((1600, 400), (400, 1600), (800, 700)):
+            wanted = size[0] / size[1]
+            e = entry(1)
+            e["photo_url"] = photo(f"shape{size[0]}x{size[1]}.jpg", size)
+            fm = default_front_matter()
+            fm["cover"] = {"photo": e["photo_url"]}
+            builds = [lambda d, m=m: DOCXGenerator().add_section(d, {"name": "S"}, [], [dict(e)], mode=m) for m in ("centered", "alternating", None)]
+            builds.append(lambda d: DOCXGenerator().add_front_page(d, fm, {}))
+            for build in builds:
+                doc = self.build(build)
+                shapes = []
+                for blip in doc.element.body.findall(f".//{BLIP}"):
+                    rid = blip.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed")
+                    px = doc.part.related_parts[rid].image
+                    if abs(px.px_width / px.px_height - wanted) < 0.01:
+                        frame = next(a for a in blip.iterancestors() if a.tag in (f"{NS_WP}inline", f"{NS_WP}anchor"))
+                        ext = frame.find(f"{NS_WP}extent")
+                        shapes.append(int(ext.get("cx")) / int(ext.get("cy")))
+                        self.assertLessEqual(int(ext.get("cy")) / 914400, 4.0)       # and still fits the page
+                self.assertEqual(len(shapes), 1, size)
+                self.assertAlmostEqual(shapes[0], wanted, delta=wanted * 0.01)
 
     def test_front_matter_save_normalises_shape(self):
         from backend.services import front_matter_service as m

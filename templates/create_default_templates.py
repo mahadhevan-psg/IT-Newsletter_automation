@@ -45,7 +45,7 @@ def create_section_template(filename: str, title: str, accent_hex: str = "1F4E78
     
     p = cell.paragraphs[0]
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    run_dept = p.add_run("IT CHRONICLES  |  DEPARTMENT OF INFORMATION TECHNOLOGY\n")
+    run_dept = p.add_run("IT SPECTRUM  |  DEPARTMENT OF INFORMATION TECHNOLOGY\n")
     run_dept.font.name = "Arial"
     run_dept.font.size = Pt(8.5)
     run_dept.font.bold = True
@@ -94,7 +94,7 @@ def create_master_template():
     p_title = doc.add_paragraph()
     p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_title.paragraph_format.space_after = Pt(6)
-    run_t = p_title.add_run("IT CHRONICLES")
+    run_t = p_title.add_run("IT SPECTRUM")
     run_t.font.name = "Arial"
     run_t.font.size = Pt(38)
     run_t.font.bold = True

@@ -258,7 +258,7 @@ function initLayoutView() {
     });
     wireCanvas();
   }
-  $("lay-form").innerHTML = forms.map(f => `<option value="${f.form_id}" ${f.form_id === currentFormId ? "selected" : ""}>${esc(f.form_name.replace(/^IT Chronicles\s*[-–]\s*/, ""))}</option>`).join("");
+  $("lay-form").innerHTML = forms.map(f => `<option value="${f.form_id}" ${f.form_id === currentFormId ? "selected" : ""}>${esc(f.form_name.replace(/^IT (?:Chronicles|Spectrum)\s*[-–]\s*/, ""))}</option>`).join("");
   fillLayoutSelect(currentLayoutId);
   if (!layoutLoaded) { layoutLoaded = true; onSavedLayoutChange(); }
 }
@@ -332,8 +332,26 @@ function onSampleChange() {
 function renderSampleFields() {
   const fields = [["title", "Headline"], ["author_or_person", "Authors"], ["organization_or_venue", "Venue"], ["event_date", "Date"], ["badge_tag", "Badge"], ["grant_or_prize_amount", "Prize / grant"], ["photo_url", "Photo link"], ["photo_caption", "Photo caption"], ["description", "Description"], ["evidence_url", "Proof link"]];
   $("sample-fields").innerHTML = fields.map(([k, l]) =>
-    `<div class="field"><label>${l}</label><input class="input" value="${esc(sample[k] || "")}" oninput="sample['${k}']=this.value; renderCanvas()"></div>`).join("");
+    `<div class="field"><label>${l}</label><input class="input" value="${esc(sample[k] || "")}" oninput="sample['${k}']=this.value; delete sample.details; renderCanvas()"></div>`).join("");
 }
+
+// ---- labelled details
+// Real entries arrive with `details` from the server (the same values and labels the Word document prints); the example content has none.
+const FORM_LABELS = {
+  form_research: ["Authors", "Journal", "Published"], form_faculty: ["Faculty", "Awarded by", "Awarded on"],
+  form_student: ["Students", "Organised by", "Date"], form_departmental: ["Faculty in charge", "Organisation", "Date"],
+  form_industry: ["Faculty coordinators", "Partner organisation", "Date"]
+};
+function detailsOf(s) {
+  if (s.details) return s.details;
+  const [people, venue, date] = FORM_LABELS[currentFormId] || ["By", "Organisation", "Date"];
+  const facts = [[venue, s.organization_or_venue], [date, s.event_date], ["Level / indexing", s.impact_or_indexing], ["Award / reference", s.grant_or_prize_amount]].filter(f => f[1]);
+  if (s.badge_tag && !facts.some(f => String(f[1]).includes(s.badge_tag))) facts.push(["Highlight", s.badge_tag]);
+  return { kicker: "", title: s.title, people: s.author_or_person ? [people, s.author_or_person] : null, facts,
+    notes: s.description ? [["", s.description]] : [], links: s.evidence_url ? [["Supporting document", s.evidence_url]] : [] };
+}
+const lab = label => label ? `<b>${esc(label)}${label === "By" ? "" : ":"}</b> ` : "";
+const factLabel = (value, fallback) => (detailsOf(sample).facts.find(f => f[1] === value) || [fallback])[0];
 
 // ---- rendering
 const ph = txt => `<span class="ph">${esc(txt)}</span>`;
@@ -356,14 +374,14 @@ function blockHtml(b) {
   const none = ph(b.column || "Link a column");
   const align = `text-align:${esc(st.textAlign || "left")};`;
   switch (b.type) {
-    case "badge": return `<span class="nl-badge" style="${fontCss(st)}">${v ? esc(v) : none}</span>`;
+    case "badge": return `<span class="nl-badge" style="${fontCss(st)}">${v ? lab("Highlight") + esc(v) : none}</span>`;
     case "headline": return `<div class="nl-h" style="${align}${fontCss(st)}">${v ? esc(v) : none}</div>`;
     case "label": return `<div class="nl-h lbl" style="${align}${fontCss(st)}">${v ? esc(v) : ph("Your text")}</div>`;
-    case "byline": return `<div class="nl-by" style="${align}${fontCss(st)}">By ${v ? esc(v) : none}</div>`;
-    case "meta": return `<div class="nl-meta" style="${align}${fontCss(st)}">${v ? esc(v) : none}${v && sample.event_date ? " · " + esc(sample.event_date) : ""}</div>`;
+    case "byline": return `<div class="nl-by" style="${align}${fontCss(st)}">${lab((detailsOf(sample).people || ["By"])[0])}${v ? esc(v) : none}</div>`;
+    case "meta": return `<div class="nl-meta" style="${align}${fontCss(st)}">${v ? lab(factLabel(v, "Organisation")) + esc(v) : none}${v && sample.event_date ? " · " + lab(factLabel(sample.event_date, "Date")) + esc(sample.event_date) : ""}</div>`;
     case "text": return `<p class="nl-p" style="${align}${fontCss(st)}">${v ? esc(v) : none}</p>`;
-    case "link": return `<div style="${align}"><span class="nl-link" style="${fontCss(st)}">${v ? esc(v) : none}</span></div>`;
-    case "stats": return `<div class="nl-stat"><b>${v ? esc(v) : none}</b><span>${esc(sample.badge_tag || "")}</span></div>`;
+    case "link": return `<div style="${align}">${v && b.tag === "evidence_url" ? lab("Supporting document") : ""}<span class="nl-link" style="${fontCss(st)}">${v ? esc(v) : none}</span></div>`;
+    case "stats": return `<div class="nl-stat">${v ? lab(factLabel(v, b.column || "")) : ""}<b>${v ? esc(v) : none}</b></div>`;
     case "divider": return `<div class="nl-hr"></div>`;
     case "image": {
       const cap = st.showCaption !== false ? sample.photo_caption : "";
@@ -385,7 +403,7 @@ function renderCanvas() {
   if (fixed) { renderFixedPreview(); return; }
   const f = curForm();
   const sec = sections.find(s => s.section_id === f?.section_id);
-  $("paper-title").textContent = "IT CHRONICLES" + (sec ? " · " + sec.name.toUpperCase() : "");
+  $("paper-title").textContent = "IT SPECTRUM" + (sec ? " · " + sec.name.toUpperCase() : "");
   const preview = $("lay-preview").checked;
   const bottom = layout.reduce((m, b) => Math.max(m, b.y + b.h - 1), 0);
   const rows = Math.max(22, bottom + 6);
@@ -725,8 +743,8 @@ function renderResponses() {
   $("responses-list").innerHTML = shown.map(e => `
     <article class="resp">
       <div>
-        <div class="resp-title">${esc(e.title)}</div>
-        <div class="resp-meta">${esc(e.author_or_person || "—")} · ${esc(e.organization_or_venue || "—")} · ${esc(e.event_date || "")} · ${esc(secName(e.section_id))}${e.badge_tag ? ` · <span class="tag">${esc(e.badge_tag)}</span>` : ""}</div>
+        <div class="resp-title">${esc(e.details?.title || e.title)}</div>
+        <div class="resp-meta">${[["Section", secName(e.section_id)], e.details?.people, ...(e.details?.facts || [])].filter(Boolean).map(([l, v]) => `${lab(l)}${esc(v)}`).join(" · ")}</div>
         <div class="resp-desc">${esc(e.description || "")}</div>
         ${e.rejection_reason && e.approval_status !== "Rejected" ? `<div class="resp-note">⚠ ${esc(e.rejection_reason)}</div>` : ""}
         ${e.rejection_reason && e.approval_status === "Rejected" ? `<div class="resp-note">Rejected: ${esc(e.rejection_reason)}</div>` : ""}
@@ -866,7 +884,7 @@ function renderFront() {
   const bullets = key => front[key].map((_, i) => frontInput(`${key}.${i}`, `Point ${i + 1}`)).join("");
   $("front-form").innerHTML = `
     <div class="card">
-      <div class="card-head"><h3>Cover page</h3><span class="muted">one large image under the title</span></div>
+      <div class="card-head"><h3>Cover page</h3><span class="muted">the large picture on the cover; shown whole, never cropped</span></div>
       ${photoField("cover.photo", "cover image")}
     </div>
     <div class="card">
@@ -915,12 +933,14 @@ function renderFixedPreview() {
   const s = sample || {};
   const photo = s.photo_url || DEMO_PHOTO;
   // the text blocks are always left-aligned; only the photo and its caption are ever centred
-  const text = () => `${s.badge_tag ? `<div class="fp-badge">${esc(s.badge_tag)}</div>` : ""}
-    ${s.title ? `<h4 class="fp-h">${esc(s.title)}</h4>` : ""}
-    ${s.author_or_person ? `<div class="fp-sub">By ${esc(s.author_or_person)}</div>` : ""}
-    ${s.organization_or_venue ? `<div>${esc(s.organization_or_venue)}${s.event_date ? " · " + esc(s.event_date) : ""}</div>` : ""}
-    ${s.description ? `<p>${esc(s.description)}</p>` : ""}
-    ${s.evidence_url ? `<a class="fp-link">${esc(String(s.evidence_url).startsWith("media://") ? "Supporting document on file" : s.evidence_url)}</a>` : ""}`;
+  const d = detailsOf(s);
+  const url = u => String(u).startsWith("media://") ? "On file with the department" : u;
+  const text = () => `${d.kicker ? `<div class="fp-badge">${esc(d.kicker)}</div>` : ""}
+    ${d.title ? `<h4 class="fp-h">${esc(d.title)}</h4>` : ""}
+    ${d.people ? `<div>${lab(d.people[0])}${esc(d.people[1])}</div>` : ""}
+    ${d.facts.map(([l, v]) => `<div>${lab(l)}${esc(v)}</div>`).join("")}
+    ${d.notes.map(([l, v]) => `<p>${lab(l)}${esc(v)}</p>`).join("")}
+    ${d.links.map(([l, u]) => `<div>${lab(l)}<a class="fp-link">${esc(url(u))}</a></div>`).join("")}`;
   const img = (side, cap) => `<div class="fp-img ${side}"><img src="${esc(photo)}" alt="" onerror="this.onerror=null; this.src=DEMO_PHOTO">${cap ? `<div class="fp-cap">${esc(cap)}</div>` : ""}</div>`;
   const note = t => `<div class="fp-note">${t}</div>`;
   let body;
@@ -931,9 +951,9 @@ function renderFixedPreview() {
       <div class="fp-entry fp-centered">${text()}</div>`;
   } else {
     body = `${note("First story with a photo: photo on the left, text wrapped")}
-      <div class="fp-entry fp-alt">${img("left")}${text()}<div class="fp-clear"></div></div>
+      <div class="fp-entry fp-alt">${img("left", s.photo_caption)}${text()}<div class="fp-clear"></div></div>
       <hr>${note("Second story: photo on the right")}
-      <div class="fp-entry fp-alt">${img("right")}${text()}<div class="fp-clear"></div></div>
+      <div class="fp-entry fp-alt">${img("right", s.photo_caption)}${text()}<div class="fp-clear"></div></div>
       <hr>${note("Story without a photo: the text fills the whole width")}
       <div class="fp-entry fp-alt">${text()}</div>
       ${note("Every section starts again with the photo on the left.")}`;
@@ -945,7 +965,7 @@ function renderFixedPreview() {
 const DEMO_FRONT = {
   cover: { photo: "demo_images/demo_campus.jpg" },
   hod: { name: "Dr. A. Head", designation: "Head of the Department", photo: "demo_images/demo_award.jpg",
-    message: "Dear readers, it is my pleasure to present this issue of IT Chronicles, which captures the achievements of our faculty and students over the past semester.\nOur department continues to grow in research, teaching and industry partnership, and I thank everyone who contributed to this issue." },
+    message: "Dear readers, it is my pleasure to present this issue of IT Spectrum, which captures the achievements of our faculty and students over the past semester.\nOur department continues to grow in research, teaching and industry partnership, and I thank everyone who contributed to this issue." },
   vision: ["To be a centre of excellence in information technology education and research.", "To produce graduates who lead with integrity.", "To build lasting partnerships with industry.", "To advance innovation that serves society.", "To nurture a culture of lifelong learning."],
   mission: ["To deliver quality education through innovative teaching.", "To encourage research and publication.", "To support students through mentoring and training.", "To collaborate with industry and alumni.", "To serve the community through outreach."],
   advisor: { name: "Dr. B. Advisor", designation: "Faculty Advisor", photo: "demo_images/demo_campus.jpg" },
@@ -965,19 +985,24 @@ function renderFrontPreview() {
   const adv = pick("advisor", [f.advisor.name, f.advisor.photo].some(v => String(v || "").trim()));
   const students = pick("students", f.students.some(s => s.name.trim() || s.photo)).filter(s => s.name.trim() || s.photo);
   const i = issueInfo || {};
-  const meta = [i.issue ? `Issue ${i.issue}` : "", i.academic_year, i.semester, i.publication_period].filter(Boolean).join(" · ");
-  const sub = [i.department_name, i.cover_title].filter(Boolean).join(" · ");
   const photo = (p, style = "") => fpPhoto(p) ? `<img class="fp-frame" style="${style}" src="${esc(fpPhoto(p))}" alt="" onerror="this.onerror=null; this.src=DEMO_PHOTO">` : "";
   const person = (p, name, cap, w) => `<div class="fp-person">${photo(p, `width:${w}px`)}
     ${name ? `<div class="fp-name">${esc(name)}</div>` : ""}${cap ? `<div class="fp-cap">${esc(cap)}</div>` : ""}</div>`;
-  const nameplate = `<div class="fp-nameplate"><div class="np-title">IT CHRONICLES</div>${sub ? `<div>${esc(sub)}</div>` : ""}${meta ? `<div>${esc(meta)}</div>` : ""}</div>`;
+  const facts = [["Volume", i.volume], ["Issue", i.issue], ["Academic year", i.academic_year],
+    ["Semester", String(i.semester || "").replace(/\s*semester\s*/i, " ").trim()], ["Published", i.publication_period]].filter(x => x[1]);
+  const contents = sections.map(sec => [sec.name, entries.filter(e => e.section_id === sec.section_id && e.approval_status === "Approved").length]).filter(x => x[1]);
+  const coverPage = pic => `<div class="fp-masthead"><img src="/assets/logo-psg.jpg" alt=""><div><b>PSG COLLEGE OF TECHNOLOGY</b><div>${esc(i.department_name || "Department of Information Technology")}</div></div><img src="/assets/logo-75years.png" alt=""></div>
+    <div class="fp-band-colour"></div><div class="fp-title">IT SPECTRUM</div><div class="fp-tagline">The department newsletter: research, achievements and outreach</div><div class="fp-band-colour thin"></div>
+    <div class="fp-facts">${facts.map(([l, v]) => `<div><small>${esc(l)}</small><b>${esc(v)}</b></div>`).join("")}</div>
+    <div class="fp-cover">${pic || `<div class="fp-band-colour tall"></div>`}</div>
+    ${contents.length ? `<h5 class="fp-inside">IN THIS ISSUE</h5>${contents.map(([n, c]) => `<div class="fp-line"><b>${esc(n)}</b><span>${c} ${c === 1 ? "story" : "stories"}</span></div>`).join("")}` : ""}`;
   const used = { front_cover: ["cover"], front_hod: ["hod", "vision", "mission"], front_editorial: ["advisor", "students"] }[currentLayoutId];
   const shown = sample.filter(k => used.includes(k));
   const note = shown.length ? `<div class="fp-note">Sample content is shown for: ${shown.join(", ")}. Fill these in on the Front pages tab.</div>` : "";
 
   let body;
   if (currentLayoutId === "front_cover") {
-    body = `${nameplate}<div class="fp-cover">${photo(cover.photo, "width:100%")}</div>`;
+    body = coverPage(photo(cover.photo, "max-width:100%; max-height:360px; margin:0 auto"));
   } else if (currentLayoutId === "front_hod") {
     const paras = hod.message.split("\n").map(m => m.trim()).filter(Boolean);
     const msg = paras.map(p => `<p>${esc(p)}</p>`).join("");

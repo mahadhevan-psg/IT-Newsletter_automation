@@ -1,4 +1,4 @@
-IT Chronicles – Newsletter Automation System
+IT Spectrum – Newsletter Automation System
 
 Five-Phase Implementation Plan
 
@@ -10,7 +10,7 @@ This plan defines a robust, template-driven automation system for collecting new
 
 2. Source Structure Used for the Plan
 
-The current IT Chronicles template contains a cover, contents page, Editorial & Messages, Research and Innovation, Faculty Achievements, Student Achievements, Industry/Alumni/Outreach, and Departmental Highlights. The template also demonstrates statistics cards, featured content blocks, registers/tables, images, and a data-to-document concept.
+The current IT Spectrum template contains a cover, contents page, Editorial & Messages, Research and Innovation, Faculty Achievements, Student Achievements, Industry/Alumni/Outreach, and Departmental Highlights. The template also demonstrates statistics cards, featured content blocks, registers/tables, images, and a data-to-document concept.
 
 The accompanying form specification proposes five master Google Forms for Research & Innovation, Faculty Achievements, Student Achievements, Industry/Alumni/Outreach, and Departmental Highlights, with category-specific subsections and fields.
 
@@ -362,4 +362,4 @@ The system is successful when a future administrator can change the Google Form 
 
 11. Source Basis
 
-This plan is based on the uploaded IT Chronicles Semester Newsletter Template and the IT Chronicles Department Newsletter – ToC/form specification. The newsletter template defines the current visual/content structure and explicitly proposes Google Forms → Google Sheets → document generation, including Featured, Photo Link, Evidence Link, Display Order, and Approval Status controls. The form specification defines the five master form areas and their current category-specific fields.
+This plan is based on the uploaded IT Spectrum Semester Newsletter Template and the IT Spectrum Department Newsletter – ToC/form specification. The newsletter template defines the current visual/content structure and explicitly proposes Google Forms → Google Sheets → document generation, including Featured, Photo Link, Evidence Link, Display Order, and Approval Status controls. The form specification defines the five master form areas and their current category-specific fields.

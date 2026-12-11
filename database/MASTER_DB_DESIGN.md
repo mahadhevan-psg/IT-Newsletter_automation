@@ -1,4 +1,4 @@
-# IT Chronicles Master Database - Final Design (v1.0)
+# IT Spectrum Master Database - Final Design (v1.0)
 
 Schema: [master_schema.sql](master_schema.sql) · opened by [master_db.py](master_db.py) · file `database/master_system.db` (git-ignored: it holds logins and student data).
 

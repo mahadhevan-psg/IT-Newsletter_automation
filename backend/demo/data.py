@@ -123,7 +123,7 @@ INTERN_LEARN = ["Code reviews, writing testable code and working in an agile tea
 INTERN_TEXT = ["A great learning experience with supportive mentors; I was given real tasks from week one.", "Hybrid mode worked well. The team trusted interns with real work.",
                "Challenging but rewarding. The conversion to a full-time offer depended on the final review."]
 
-HOD_MESSAGE = ("Dear readers, it gives me great pleasure to present this edition of IT Chronicles. This semester our students and faculty have shown what a "
+HOD_MESSAGE = ("Dear readers, it gives me great pleasure to present this edition of IT Spectrum. This semester our students and faculty have shown what a "
                "curious, collaborative department can achieve: national-level hackathon wins, indexed publications, patents filed and industry partnerships signed. "
                "I thank every contributor, and I invite you to read on.")
 VISION = ["To be a centre of excellence in information technology education and research.", "To produce graduates who lead with skill and integrity.",

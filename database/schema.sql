@@ -1,4 +1,4 @@
--- IT Chronicles Newsletter Automation Database Schema (SQLite)
+-- IT Spectrum Newsletter Automation Database Schema (SQLite)
 
 CREATE TABLE IF NOT EXISTS issues (
     issue_id TEXT PRIMARY KEY,

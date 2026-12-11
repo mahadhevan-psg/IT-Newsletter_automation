@@ -1,10 +1,10 @@
-IT Chronicles – Newsletter Automation System
+IT Spectrum – Newsletter Automation System
 Five-Phase Implementation Plan
 Version 1.0 | October 2026
 1. Purpose
 This plan defines a robust, template-driven automation system for collecting newsletter content through fixed Google Forms, storing and normalizing submissions, generating section-specific Word documents, and assembling selected content into a final master newsletter document. The architecture is designed so that normal changes to forms, subsections, fields, layouts, and document formatting do not require application-code changes.
 2. Source Structure Used for the Plan
-The current IT Chronicles template contains a cover, contents page, Editorial & Messages, Research and Innovation, Faculty Achievements, Student Achievements, Industry/Alumni/Outreach, and Departmental Highlights. The template also demonstrates statistics cards, featured content blocks, registers/tables, images, and a data-to-document concept.
+The current IT Spectrum template contains a cover, contents page, Editorial & Messages, Research and Innovation, Faculty Achievements, Student Achievements, Industry/Alumni/Outreach, and Departmental Highlights. The template also demonstrates statistics cards, featured content blocks, registers/tables, images, and a data-to-document concept.
 The accompanying form specification proposes five master Google Forms for Research & Innovation, Faculty Achievements, Student Achievements, Industry/Alumni/Outreach, and Departmental Highlights, with category-specific subsections and fields.
 The plan therefore treats Editorial & Messages as issue-level content and the five master forms as structured data-entry sources.
 3. Design Principles
@@ -180,4 +180,4 @@ Pilot with one semester/issue before production rollout.
 10. Definition of Success
 The system is successful when a future administrator can change the Google Form structure, add or remove a subsection, or redesign the Word newsletter layout through approved configuration and template workflows, while the core application continues to operate unchanged. A final newsletter should be reproducible from its stored issue configuration, approved entries, and template versions.
 11. Source Basis
-This plan is based on the uploaded IT Chronicles Semester Newsletter Template and the IT Chronicles Department Newsletter – ToC/form specification. The newsletter template defines the current visual/content structure and explicitly proposes Google Forms → Google Sheets → document generation, including Featured, Photo Link, Evidence Link, Display Order, and Approval Status controls. The form specification defines the five master form areas and their current category-specific fields.
+This plan is based on the uploaded IT Spectrum Semester Newsletter Template and the IT Spectrum Department Newsletter – ToC/form specification. The newsletter template defines the current visual/content structure and explicitly proposes Google Forms → Google Sheets → document generation, including Featured, Photo Link, Evidence Link, Display Order, and Approval Status controls. The form specification defines the five master form areas and their current category-specific fields.

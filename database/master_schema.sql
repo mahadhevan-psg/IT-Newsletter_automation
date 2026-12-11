@@ -1,4 +1,4 @@
--- IT Chronicles MASTER DATABASE - schema v1.0 (SQLite, WAL mode)
+-- IT Spectrum MASTER DATABASE - schema v1.0 (SQLite, WAL mode)
 -- Primary keys: students.roll_no, faculty.emp_id. Classes are FIXED SLOTS (10 rows); students move between them.
 -- Kept in its own file (master_system.db) so credentials / student data never mix with the newsletter DB.
 

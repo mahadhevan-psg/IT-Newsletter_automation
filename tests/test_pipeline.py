@@ -129,7 +129,7 @@ class TestNewsletterPipeline(unittest.TestCase):
         
         doc = Document(res["master_docx_path"])
         text = "\n".join([p.text for p in doc.paragraphs])
-        self.assertIn("IT CHRONICLES", text)
+        self.assertIn("IT SPECTRUM", text)
 
 if __name__ == "__main__":
     unittest.main()

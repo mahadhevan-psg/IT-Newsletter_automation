@@ -53,6 +53,11 @@ def init_db():
 
     # Load default configs into DB if empty
     _seed_initial_configs(conn)
+    # the newsletter was renamed: issues created under the old name follow
+    conn.execute("UPDATE issues SET cover_title = 'IT SPECTRUM', "
+                 "metadata_json = REPLACE(REPLACE(metadata_json, 'IT CHRONICLES', 'IT SPECTRUM'), 'IT Chronicles', 'IT Spectrum') "
+                 "WHERE upper(cover_title) = 'IT CHRONICLES'")
+    conn.commit()
     sync_sections(conn)
     conn.close()
     print("Database initialized successfully at:", DB_PATH)

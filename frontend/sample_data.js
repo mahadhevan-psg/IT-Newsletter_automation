@@ -67,7 +67,7 @@ const SAMPLE_DATA = {
     description: "A three-day flagship academic convention featuring 8 international keynote addresses from MIT, Cambridge, and IISc researchers, hands-on masterclasses on quantum computing, and a poster symposium.",
     photo_url: "demo_images/demo_campus.jpg",
     photo_caption: "Inaugural session of the International Cyber-Physical Systems Symposium",
-    evidence_url: "https://it-chronicles.college.edu/symposium2026",
+    evidence_url: "https://it-spectrum.college.edu/symposium2026",
     submitter_email: "hod.it@college.edu"
   }
 };

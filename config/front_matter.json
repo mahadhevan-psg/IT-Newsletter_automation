@@ -5,22 +5,22 @@
   "hod": {
     "name": "Dr. B. Vinoth Kumar",
     "designation": "Head of the Department",
-    "message": "Sample message paragraph.",
-    "photo": "output/uploads/screenshot_2026_11_04_020426_79c9a3.png"
+    "message": "It gives me great pleasure to welcome you to the Department of Information Technology at PSG College of Technology. The\ndepartment is committed to nurturing competent professionals who can effectively respond to the rapidly evolving landscape of Information Technology.\nThe department strives to produce budding IT professionals, researchers, innovators, and entrepreneurs with the requisite skills and competencies to excel in the IT domain. Emphasis is placed on building strong technical foundations along with knowledge and versatility that remain relevant in an ever-changing technological environment.\nIn line with its mission, the department facilitates quality education in the field of Information Technology, enabling students to achieve higher goals in both technical and research domains while contributing to professional growth and societal improvement. The curriculum and academic practices are carefully structured to ensure a balance between theoretical understanding and practical application, aligned with industry expectations.\nA strong focus is placed on research, innovation, and continuous learning. The department actively promotes the adoption of\nemerging technologies, encourages interdisciplinary work, and supports student-driven initiatives. Well-equipped laboratories and a conducive learning environment enable students to translate concepts into real-world solutions.\nThe department maintains close interaction with industry through collaborative activities, internships, and expert engagements, ensuring that students are well prepared to meet professional demands. Faculty members contribute through dedicated teaching, research, and mentorship, fostering an ecosystem of academic excellence and innovation.\nThe commitment remains to shape graduates who are not only technically proficient but also ethically responsible and socially conscious. Continuous efforts are directed towards empowering students to adapt, innovate, and lead in their chosen fields. The department remains committed to excellence in education, research, and societal contribution.",
+    "photo": "output/uploads/img_c1940_e48ff2.jpg"
   },
   "vision": [
-    "point 1",
-    "point",
-    "point",
-    "point",
-    "point"
+    "Produce budding IT professionals, researchers, innovators and entrepreneurs with requisite skills and competences to function in the IT domain and with knowledge and versatility that will last a lifetime despite an ever changing environment.",
+    "",
+    "",
+    "",
+    ""
   ],
   "mission": [
-    "point",
-    "point",
-    "point",
-    "point",
-    "point"
+    "Facilitate quality education in Information Technology domain to achieve higher goals in technical and research fronts for professional development and societal improvement.",
+    "",
+    "",
+    "",
+    ""
   ],
   "advisor": {
     "name": "Dr. D. Dharani",
@@ -29,23 +29,23 @@
   },
   "students": [
     {
-      "name": "S Mahadhevan",
-      "year": "4th Year",
+      "name": "",
+      "year": "",
       "photo": ""
     },
     {
-      "name": "Sankar",
-      "year": "3rd Year",
+      "name": "",
+      "year": "",
       "photo": ""
     },
     {
-      "name": "Jitheash",
-      "year": "2nd Year",
+      "name": "",
+      "year": "",
       "photo": ""
     },
     {
-      "name": "Monijaa",
-      "year": "2nd Year",
+      "name": "",
+      "year": "",
       "photo": ""
     }
   ]
